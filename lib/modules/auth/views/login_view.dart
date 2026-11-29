@@ -11,7 +11,11 @@ class LoginView extends GetView<AuthController> {
 
   @override
   Widget build(BuildContext context) {
+    // Bersihkan error saat masuk halaman
+    controller.errorMessage.value = '';
+
     return Scaffold(
+      backgroundColor: AppColors.bgMain,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -81,8 +85,7 @@ class LoginView extends GetView<AuthController> {
                     child: Form(
                       key: controller.loginFormKey,
                       child: Column(
-                        crossAxisAlignment:
-                            CrossAxisAlignment.stretch,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           const Text(
                             'Masuk ke Akun',
@@ -93,16 +96,92 @@ class LoginView extends GetView<AuthController> {
                             ),
                           ),
 
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 20),
+
+                          // ── Flash Success dari Register ───
+                          Obx(() {
+                            if (controller.successMessage.isEmpty) {
+                              return const SizedBox.shrink();
+                            }
+                            return Container(
+                              width: double.infinity,
+                              margin: const EdgeInsets.only(bottom: 18),
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE8F5E9),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: const Color(0xFFA5D6A7),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.check_circle_outline,
+                                    color: Color(0xFF2E7D32),
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      controller.successMessage.value,
+                                      style: const TextStyle(
+                                        color: Color(0xFF2E7D32),
+                                        fontSize: 13,
+                                        height: 1.4,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
+
+                          // ── Error Box ──────────────────────
+                          Obx(() {
+                            if (controller.errorMessage.isEmpty) {
+                              return const SizedBox.shrink();
+                            }
+                            return Container(
+                              width: double.infinity,
+                              margin: const EdgeInsets.only(bottom: 18),
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFDEDED),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: const Color(0xFFE0A0A0),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.error_outline,
+                                    color: Color(0xFFB33A3A),
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      controller.errorMessage.value,
+                                      style: const TextStyle(
+                                        color: Color(0xFFB33A3A),
+                                        fontSize: 13,
+                                        height: 1.4,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
 
                           AuthTextField(
                             label: 'Email',
                             hint: 'Masukkan email kamu',
                             icon: Icons.email_outlined,
-                            controller:
-                                controller.emailController,
-                            keyboardType:
-                                TextInputType.emailAddress,
+                            controller: controller.emailController,
+                            keyboardType: TextInputType.emailAddress,
                             validator: controller.validateEmail,
                           ),
 
@@ -113,15 +192,12 @@ class LoginView extends GetView<AuthController> {
                               label: 'Password',
                               hint: 'Masukkan password',
                               icon: Icons.lock_outline,
-                              controller:
-                                  controller.passwordController,
-                              obscureText: controller
-                                  .isLoginPasswordHidden.value,
-                              validator:
-                                  controller.validatePassword,
+                              controller: controller.passwordController,
+                              obscureText:
+                                  controller.isLoginPasswordHidden.value,
+                              validator: controller.validatePassword,
                               suffixIcon: IconButton(
-                                onPressed:
-                                    controller.toggleLoginPassword,
+                                onPressed: controller.toggleLoginPassword,
                                 icon: Icon(
                                   controller.isLoginPasswordHidden.value
                                       ? Icons.visibility_off_outlined
@@ -155,42 +231,41 @@ class LoginView extends GetView<AuthController> {
 
                           const SizedBox(height: 16),
 
-                          
-                            SizedBox(
+                          SizedBox(
                             height: 54,
                             child: Obx(
-                                () => ElevatedButton(
+                              () => ElevatedButton(
                                 onPressed: controller.isLoading.value
                                     ? null
                                     : controller.login,
                                 style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.accent,
-                                    foregroundColor: AppColors.cardSurface,
-                                    disabledBackgroundColor: AppColors.primary,
-                                    elevation: 0,
-                                    shape: RoundedRectangleBorder(
+                                  backgroundColor: AppColors.accent,
+                                  foregroundColor: AppColors.cardSurface,
+                                  disabledBackgroundColor: AppColors.primary,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14),
-                                    ),
+                                  ),
                                 ),
                                 child: controller.isLoading.value
                                     ? const SizedBox(
                                         width: 22,
                                         height: 22,
                                         child: CircularProgressIndicator(
-                                            strokeWidth: 2.5,
-                                            color: AppColors.dark,
+                                          strokeWidth: 2.5,
+                                          color: AppColors.dark,
                                         ),
-                                        )
+                                      )
                                     : const Text(
                                         'Masuk',
                                         style: TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
                                         ),
-                                        ),
-                                ),
+                                      ),
+                              ),
                             ),
-                            ),
+                          ),
                         ],
                       ),
                     ),

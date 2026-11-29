@@ -1,14 +1,16 @@
 class UserModel {
-  final String id;
+  final int id;
   final String name;
   final String email;
-  final String password;
+  final String? role;
+  final String? organization;
 
   UserModel({
     required this.id,
     required this.name,
     required this.email,
-    required this.password,
+    this.role,
+    this.organization,
   });
 
   Map<String, dynamic> toJson() {
@@ -16,16 +18,19 @@ class UserModel {
       'id': id,
       'name': name,
       'email': email,
-      'password': password,
+      'role': role,
+      'organization': organization,
     };
   }
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
+    final rawId = json['id_user'] ?? json['id'];
     return UserModel(
-      id: json['id'],
-      name: json['name'],
-      email: json['email'],
-      password: json['password'],
+      id: rawId is int ? rawId : int.tryParse('$rawId') ?? 0,
+      name: json['name'] ?? '',
+      email: json['email'] ?? '',
+      role: json['role'],
+      organization: json['organization'],
     );
   }
 }

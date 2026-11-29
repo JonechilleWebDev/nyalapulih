@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../data/models/user_model.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../app/routes/app_routes.dart';
 
@@ -10,29 +9,35 @@ class AuthController extends GetxController {
 
   AuthController(this.repository);
 
+  // ── Text Controllers ──────────────────────────────────
+  final nameController = TextEditingController();
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
-  final nameController = TextEditingController();
   final confirmPasswordController = TextEditingController();
+  final organizationController = TextEditingController();
 
+  // ── Form Keys ─────────────────────────────────────────
   final loginFormKey = GlobalKey<FormState>();
   final registerFormKey = GlobalKey<FormState>();
 
+  // ── Observables ───────────────────────────────────────
   final isLoginPasswordHidden = true.obs;
   final isRegisterPasswordHidden = true.obs;
   final isConfirmPasswordHidden = true.obs;
-
   final isLoading = false.obs;
 
-  void toggleLoginPassword() =>
-      isLoginPasswordHidden.toggle();
+  /// Pesan error yang ditampilkan di dalam card form.
+  final errorMessage = ''.obs;
 
-  void toggleRegisterPassword() =>
-      isRegisterPasswordHidden.toggle();
+  /// Flash message sukses (untuk register → login).
+  final successMessage = ''.obs;
 
-  void toggleConfirmPassword() =>
-      isConfirmPasswordHidden.toggle();
+  // ── Toggles ───────────────────────────────────────────
+  void toggleLoginPassword() => isLoginPasswordHidden.toggle();
+  void toggleRegisterPassword() => isRegisterPasswordHidden.toggle();
+  void toggleConfirmPassword() => isConfirmPasswordHidden.toggle();
 
+  // ── Validators ────────────────────────────────────────
   String? validateName(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Nama tidak boleh kosong';
@@ -44,11 +49,9 @@ class AuthController extends GetxController {
     if (value == null || value.trim().isEmpty) {
       return 'Email tidak boleh kosong';
     }
-
     if (!GetUtils.isEmail(value.trim())) {
       return 'Format email tidak valid';
     }
-
     return null;
   }
 
@@ -56,11 +59,9 @@ class AuthController extends GetxController {
     if (value == null || value.isEmpty) {
       return 'Password tidak boleh kosong';
     }
-
     if (value.length < 8) {
       return 'Password minimal 8 karakter';
     }
-
     return null;
   }
 
@@ -68,79 +69,88 @@ class AuthController extends GetxController {
     if (value == null || value.isEmpty) {
       return 'Konfirmasi password tidak boleh kosong';
     }
-
     if (value != passwordController.text) {
       return 'Password tidak cocok';
     }
-
     return null;
   }
 
+  String? validateOrganization(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Organisasi tidak boleh kosong';
+    }
+    return null;
+  }
+
+  // ═════════════════════════════════════════════════════
+  //  REGISTER → POST ke server
+  // ═════════════════════════════════════════════════════
   Future<void> register() async {
+    errorMessage.value = '';
     if (!registerFormKey.currentState!.validate()) return;
 
     isLoading.value = true;
 
     try {
-      final user = UserModel(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
+      final error = await repository.register(
         name: nameController.text.trim(),
         email: emailController.text.trim(),
         password: passwordController.text,
+        organization: organizationController.text.trim(),
       );
 
-      final success = await repository.register(user);
-
-      if (!success) {
-        Get.snackbar('Gagal', 'Email sudah terdaftar');
+      if (error != null) {
+        errorMessage.value = error;
         return;
       }
 
-      Get.snackbar(
-        'Berhasil',
-        'Akun berhasil dibuat. Silakan login.',
-      );
-
+      // Bersihkan form
       nameController.clear();
       emailController.clear();
       passwordController.clear();
       confirmPasswordController.clear();
+      organizationController.clear();
+      errorMessage.value = '';
 
+      // Simpan flash message dan arahkan ke login
+      successMessage.value = 'Akun berhasil dibuat. Silakan login.';
       Get.offNamed(AppRoutes.login);
     } catch (e) {
-      Get.snackbar('Error', 'Terjadi kesalahan: $e');
+      errorMessage.value = 'Terjadi kesalahan: $e';
     } finally {
       isLoading.value = false;
     }
   }
 
+  // ═════════════════════════════════════════════════════
+  //  LOGIN → POST ke server, simpan token
+  // ═════════════════════════════════════════════════════
   Future<void> login() async {
+    errorMessage.value = '';
     if (!loginFormKey.currentState!.validate()) return;
 
     isLoading.value = true;
 
     try {
-      final user = await repository.login(
-        emailController.text.trim(),
-        passwordController.text,
+      final result = await repository.login(
+        email: emailController.text.trim(),
+        password: passwordController.text,
       );
 
-      if (user == null) {
-        Get.snackbar(
-          'Login Gagal',
-          'Email atau password salah.',
-        );
+      if (result.error != null) {
+        errorMessage.value = result.error!;
         return;
       }
 
-      Get.snackbar(
-        'Berhasil',
-        'Selamat datang, ${user.name}!',
-      );
+      // Berhasil — bersihkan dan arahkan ke home
+      emailController.clear();
+      passwordController.clear();
+      errorMessage.value = '';
+      successMessage.value = '';
 
       Get.offAllNamed(AppRoutes.home);
     } catch (e) {
-      Get.snackbar('Error', 'Terjadi kesalahan: $e');
+      errorMessage.value = 'Terjadi kesalahan: $e';
     } finally {
       isLoading.value = false;
     }
@@ -152,6 +162,7 @@ class AuthController extends GetxController {
     passwordController.dispose();
     nameController.dispose();
     confirmPasswordController.dispose();
+    organizationController.dispose();
     super.onClose();
   }
 }

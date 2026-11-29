@@ -6,28 +6,32 @@ class AuthRepository {
 
   AuthRepository(this.provider);
 
-  Future<bool> register(UserModel user) {
-    return provider.register(user);
+  /// Register — return error message atau `null` kalau sukses.
+  Future<String?> register({
+    required String name,
+    required String email,
+    required String password,
+    required String organization,
+  }) {
+    return provider.register(
+      name: name,
+      email: email,
+      password: password,
+      organization: organization,
+    );
   }
 
-  Future<UserModel?> login(
-    String email,
-    String password,
-  ) async {
-    final user = provider.login(email, password);
-
-    if (user != null) {
-      await provider.saveSession(user);
-    }
-
-    return user;
+  /// Login — return user + null error kalau sukses.
+  Future<({dynamic error, UserModel? user})> login({
+    required String email,
+    required String password,
+  }) {
+    return provider.login(email: email, password: password);
   }
 
-  UserModel? getSession() {
-    return provider.getSession();
-  }
+  String? getToken() => provider.getToken();
 
-  Future<void> logout() {
-    return provider.logout();
-  }
+  UserModel? getSession() => provider.getSession();
+
+  Future<void> logout() => provider.logout();
 }
