@@ -9,25 +9,25 @@ class AuthController extends GetxController {
 
   AuthController(this.repository);
 
-  // ── Text Controllers ──────────────────────────────────
-  final nameController = TextEditingController();
+  // Text Controllers
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
   final confirmPasswordController = TextEditingController();
   final organizationController = TextEditingController();
 
-  // ── Form Keys ─────────────────────────────────────────
+  // Form Keys
   final loginFormKey = GlobalKey<FormState>();
   final registerFormKey = GlobalKey<FormState>();
 
-  // ── Observables ───────────────────────────────────────
+  // Reactive States
   final isLoginPasswordHidden = true.obs;
   final isRegisterPasswordHidden = true.obs;
   final isConfirmPasswordHidden = true.obs;
   final isLoading = false.obs;
 
-  /// Pesan error yang ditampilkan di dalam card form.
-  final errorMessage = ''.obs;
+  // Toggle Password
+  void toggleLoginPassword() =>
+      isLoginPasswordHidden.toggle();
 
   /// Flash message sukses (untuk register → login).
   final successMessage = ''.obs;
@@ -37,7 +37,7 @@ class AuthController extends GetxController {
   void toggleRegisterPassword() => isRegisterPasswordHidden.toggle();
   void toggleConfirmPassword() => isConfirmPasswordHidden.toggle();
 
-  // ── Validators ────────────────────────────────────────
+  // VALIDATION
   String? validateName(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Nama tidak boleh kosong';
@@ -75,36 +75,27 @@ class AuthController extends GetxController {
     return null;
   }
 
-  String? validateOrganization(String? value) {
-    if (value == null || value.trim().isEmpty) {
-      return 'Organisasi tidak boleh kosong';
-    }
-    return null;
-  }
-
-  // ═════════════════════════════════════════════════════
-  //  REGISTER → POST ke server
-  // ═════════════════════════════════════════════════════
+  // REGISTER
   Future<void> register() async {
-    errorMessage.value = '';
-    if (!registerFormKey.currentState!.validate()) return;
+    if (!registerFormKey.currentState!.validate()) {
+      return;
+    }
 
     isLoading.value = true;
 
     try {
-      final error = await repository.register(
+      await repository.register(
         name: nameController.text.trim(),
         email: emailController.text.trim(),
         password: passwordController.text,
         organization: organizationController.text.trim(),
       );
 
-      if (error != null) {
-        errorMessage.value = error;
-        return;
-      }
+      Get.snackbar(
+        'Berhasil',
+        'Registrasi akun berhasil. Silakan login.',
+      );
 
-      // Bersihkan form
       nameController.clear();
       emailController.clear();
       passwordController.clear();
@@ -116,41 +107,43 @@ class AuthController extends GetxController {
       successMessage.value = 'Akun berhasil dibuat. Silakan login.';
       Get.offNamed(AppRoutes.login);
     } catch (e) {
-      errorMessage.value = 'Terjadi kesalahan: $e';
+      Get.snackbar(
+        'Registrasi Gagal',
+        e.toString().replaceFirst('Exception: ', ''),
+      );
     } finally {
       isLoading.value = false;
     }
   }
 
-  // ═════════════════════════════════════════════════════
-  //  LOGIN → POST ke server, simpan token
-  // ═════════════════════════════════════════════════════
+  // LOGIN
   Future<void> login() async {
-    errorMessage.value = '';
-    if (!loginFormKey.currentState!.validate()) return;
+    if (!loginFormKey.currentState!.validate()) {
+      return;
+    }
 
     isLoading.value = true;
 
     try {
-      final result = await repository.login(
+      final user = await repository.login(
         email: emailController.text.trim(),
         password: passwordController.text,
       );
 
-      if (result.error != null) {
-        errorMessage.value = result.error!;
-        return;
-      }
+      Get.snackbar(
+        'Login Berhasil',
+        'Selamat datang, ${user.name}!',
+      );
 
-      // Berhasil — bersihkan dan arahkan ke home
       emailController.clear();
       passwordController.clear();
-      errorMessage.value = '';
-      successMessage.value = '';
 
       Get.offAllNamed(AppRoutes.home);
     } catch (e) {
-      errorMessage.value = 'Terjadi kesalahan: $e';
+      Get.snackbar(
+        'Login Gagal',
+        e.toString().replaceFirst('Exception: ', ''),
+      );
     } finally {
       isLoading.value = false;
     }
@@ -162,7 +155,6 @@ class AuthController extends GetxController {
     passwordController.dispose();
     nameController.dispose();
     confirmPasswordController.dispose();
-    organizationController.dispose();
     super.onClose();
   }
 }

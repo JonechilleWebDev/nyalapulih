@@ -2,7 +2,7 @@ class UserModel {
   final int id;
   final String name;
   final String email;
-  final String? role;
+  final String role;
   final String? organization;
 
   UserModel({
@@ -32,5 +32,15 @@ class UserModel {
       role: json['role'],
       organization: json['organization'],
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id_user': id,
+      'name': name,
+      'email': email,
+      'role': role,
+      'organization': organization,
+    };
   }
 }
