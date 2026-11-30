@@ -38,7 +38,7 @@ try {
     $db = $database->connect();
 
     $user = authenticateUser($db);
-    requireAdmin($user);
+    requireManagementAccess($user);
 
     $stmt = $db->prepare("
         UPDATE reports

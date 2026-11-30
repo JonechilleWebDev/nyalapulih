@@ -39,35 +39,35 @@ nyalapulih/
 │   ├── plant-locations/
 │   │   ├── list.php              # GET - Daftar semua lokasi tanam
 │   │   ├── detail.php            # GET - Detail lokasi (?id=)
-│   │   ├── create.php            # POST (Admin) - Tambah lokasi tanam
-│   │   ├── update.php            # PUT (Admin) - Ubah lokasi tanam
-│   │   └── delete.php            # DELETE (Admin) - Hapus lokasi (?id=)
+│   │   ├── create.php            # POST (Login) - Tambah lokasi tanam
+│   │   ├── update.php            # PUT (Login) - Ubah lokasi tanam
+│   │   └── delete.php            # DELETE (Login) - Hapus lokasi (?id=)
 │   ├── tree-groups/
 │   │   ├── list.php              # GET - Daftar kelompok pohon
 │   │   ├── detail.php            # GET - Detail kelompok pohon (?id=)
 │   │   ├── create.php            # POST - Buat kelompok pohon baru
-│   │   ├── update.php            # PUT (Admin) - Ubah kelompok pohon
-│   │   └── delete.php            # DELETE (Admin) - Hapus kelompok pohon (?id=)
+│   │   ├── update.php            # PUT (Login) - Ubah kelompok pohon
+│   │   └── delete.php            # DELETE (Login) - Hapus kelompok pohon (?id=)
 │   ├── trees/
 │   │   ├── list.php              # GET - Daftar semua pohon
 │   │   ├── detail.php            # GET - Detail pohon (?id=)
 │   │   ├── create.php            # POST - Tambah pohon (status awal: pending)
-│   │   ├── update.php            # PUT (Admin) - Ubah data pohon
-│   │   ├── delete.php            # DELETE (Admin) - Hapus pohon (?id=)
-│   │   └── verify.php            # PATCH (Admin) - Verifikasi pohon (approved/rejected)
+│   │   ├── update.php            # PUT (Login) - Ubah data pohon
+│   │   ├── delete.php            # DELETE (Login) - Hapus pohon (?id=)
+│   │   └── verify.php            # PATCH (Login) - Verifikasi pohon (approved/rejected)
 │   ├── tree-logs/
 │   │   ├── list.php              # GET - Daftar riwayat pemantauan
 │   │   ├── detail.php            # GET - Detail riwayat pemantauan (?id=)
 │   │   ├── create.php            # POST (multipart) - Kirim log + upload foto (pending)
-│   │   ├── update.php            # PUT (Admin) - Ubah log yang masih pending
-│   │   ├── delete.php            # DELETE (Admin) - Hapus log + file foto (?id=)
-│   │   └── verify.php            # PATCH (Admin) - Verifikasi log (approved/rejected)
+│   │   ├── update.php            # PUT (Login) - Ubah log yang masih pending
+│   │   ├── delete.php            # DELETE (Login) - Hapus log + file foto (?id=)
+│   │   └── verify.php            # PATCH (Login) - Verifikasi log (approved/rejected)
 │   ├── reports/
 │   │   ├── list.php              # GET - Daftar laporan PDF
 │   │   ├── detail.php            # GET - Detail laporan (?id=)
-│   │   ├── create.php            # POST (Admin, multipart) - Buat laporan + upload PDF
-│   │   ├── update.php            # PUT (Admin) - Ubah judul laporan
-│   │   ├── delete.php            # DELETE (Admin) - Hapus laporan + file PDF (?id=)
+│   │   ├── create.php            # POST (Login, multipart) - Buat laporan + upload PDF
+│   │   ├── update.php            # PUT (Login) - Ubah judul laporan
+│   │   ├── delete.php            # DELETE (Login) - Hapus laporan + file PDF (?id=)
 │   │   └── download.php          # GET - Unduh file PDF laporan (?id=)
 │   └── sync/
 │       └── batch.php             # POST - Sinkronisasi antrean offline (mobile)
@@ -75,7 +75,7 @@ nyalapulih/
 │   └── database.php              # Class Database (koneksi PDO MySQL)
 ├── middleware/
 │   ├── auth_middleware.php       # authenticateUser(PDO $db): array
-│   ├── admin_middleware.php      # requireAdmin(array $user): void
+│   ├── admin_middleware.php      # requireManagementAccess(array $user): void
 │   ├── tree_group_counter.php    # recalculateTreeGroupCounters(PDO $db, int $idGroup): void
 │   ├── tree_log_helpers.php      # Helper foto log & sinkronisasi status pohon
 │   └── report_helpers.php        # Helper upload/hapus PDF & hitung statistik lokasi
@@ -109,9 +109,9 @@ nyalapulih/
   - Mengembalikan associative array user: `id_user`, `name`, `email`, `role`, `organization`.
 
 ### `middleware/admin_middleware.php`
-- **`requireAdmin(array $user): void`**:
-  - Memeriksa `($user["role"] ?? "") === "admin"`.
-  - Jika bukan admin, mengembalikan HTTP `403` JSON (`"Akses ditolak. Khusus admin."`) dan `exit`.
+- **`requireManagementAccess(array $user): void`**:
+  - Mengizinkan role `admin` dan `relawan` untuk operasi pengelolaan.
+  - Role lain ditolak dengan HTTP `403` JSON.
 
 ### `middleware/tree_group_counter.php`
 - **`recalculateTreeGroupCounters(PDO $db, int $idGroup): void`**:
@@ -149,7 +149,7 @@ nyalapulih/
 |---|---|---|
 | `users` | `id_user` | `name`, `email` (UNIQUE), `password` (bcrypt), `role` (`ENUM('relawan', 'admin')` default `'relawan'`), `organization`, `created_at` |
 | `auth_tokens` | `id` | `user_id` (FK -> `users.id_user` ON DELETE CASCADE), `token_hash` (`CHAR(64)` UNIQUE), `expires_at`, `created_at` |
-| `plant_locations` | `id_p_location` | `name`, `region`, `description`, `center_lat`, `center_lng`, `created_at` |
+| `plant_locations` | `id_p_location` | `name`, generated `normalized_name` (unique on `LOWER(TRIM(name))`), `region`, `description`, `center_lat`, `center_lng`, `created_at` |
 | `tree_groups` | `id_t_groups` | `id_p_location` (FK), `created_by` (FK -> `users`), `group_name`, `species`, `total_planted`, `alive_count`, `center_lat`, `center_lng`, `planted_at`, `created_at` |
 | `trees` | `id_tree` | `tree_code` (UNIQUE), `id_p_location` (FK), `id_t_groups` (FK), `planted_by` (FK -> `users`), `species`, `latitude`, `longitude`, `planted_at`, `current_status` (`ENUM('sehat', 'butuh_perawatan', 'mati')`), `verification_status` (`ENUM('pending', 'approved', 'rejected')`) |
 | `tree_logs` | `id_t_logs` | `id_tree` (FK), `id_t_groups` (FK), `updated_by` (FK -> `users`), `photo_path`, `height_cm`, `health_status` (`ENUM('sehat', 'butuh_perawatan', 'mati')`), `notes`, `captured_lat`, `captured_lng`, `captured_at`, `verification_status` (`ENUM('pending', 'approved', 'rejected')`), `verified_by` (FK -> `users`, nullable) |
@@ -195,18 +195,18 @@ Endpoint terproteksi wajib mengirim header `Authorization: Bearer <token>`.
 |---|---|---|---|
 | `GET` | `/plant-locations/list.php` | Login | Semua lokasi diurutkan `created_at DESC`. |
 | `GET` | `/plant-locations/detail.php?id={id}` | Login | Detail satu lokasi berdasarkan `id_p_location`. |
-| `POST` | `/plant-locations/create.php` | Admin | JSON: `name`, `region` (opsional), `description` (opsional), `center_lat`, `center_lng`. |
-| `PUT` | `/plant-locations/update.php` | Admin | JSON: `id_p_location`, `name`, `region`, `description`, `center_lat`, `center_lng`. |
-| `DELETE` | `/plant-locations/delete.php?id={id}` | Admin | Hapus lokasi. Return `409` jika masih direferensikan oleh tabel lain (`23000`). |
+| `POST` | `/plant-locations/create.php` | Login (admin/relawan) | JSON: `name`, `region` (opsional), `description` (opsional), `center_lat`, `center_lng`. |
+| `PUT` | `/plant-locations/update.php` | Login (admin/relawan) | JSON: `id_p_location`, `name`, `region`, `description`, `center_lat`, `center_lng`. |
+| `DELETE` | `/plant-locations/delete.php?id={id}` | Login (admin/relawan) | Hapus lokasi. Return `409` jika masih direferensikan oleh tabel lain (`23000`). |
 
 ### E. Kelompok Pohon (`/tree-groups`)
 | Method | Endpoint | Akses | Request & Perilaku |
 |---|---|---|---|
 | `GET` | `/tree-groups/list.php` | Login | Daftar kelompok pohon beserta `location_name` dan `creator_name`. |
 | `GET` | `/tree-groups/detail.php?id={id}` | Login | Detail kelompok pohon beserta `location_name` dan `creator_name`. |
-| `POST` | `/tree-groups/create.php` | Login | JSON: `id_p_location`, `group_name`, `species`, `center_lat`, `center_lng`, `planted_at` (`Y-m-d H:i:s`). `total_planted` & `alive_count` mulai dari `0`. |
-| `PUT` | `/tree-groups/update.php` | Admin | JSON: `id_t_groups`, `id_p_location`, `group_name`, `species`, `center_lat`, `center_lng`, `planted_at`. |
-| `DELETE` | `/tree-groups/delete.php?id={id}` | Admin | Hapus kelompok. Return `409` jika masih memiliki pohon/log terkait. |
+| `POST` | `/tree-groups/create.php` | Login | JSON: `location_name`, `group_name`, `species`, `center_lat`, `center_lng`, `planted_at` (`Y-m-d H:i:s`). Lokasi dibuat atau digunakan kembali berdasarkan nama yang dinormalisasi dalam transaksi yang sama dengan grup. Client lama tetap dapat mengirim `id_p_location`. `total_planted` & `alive_count` mulai dari `0`. |
+| `PUT` | `/tree-groups/update.php` | Login (admin/relawan) | JSON: `id_t_groups`, `id_p_location`, `group_name`, `species`, `center_lat`, `center_lng`, `planted_at`. |
+| `DELETE` | `/tree-groups/delete.php?id={id}` | Login (admin/relawan) | Hapus kelompok. Return `409` jika masih memiliki pohon/log terkait. |
 
 ### F. Pohon (`/trees`)
 | Method | Endpoint | Akses | Request & Perilaku |
@@ -214,9 +214,9 @@ Endpoint terproteksi wajib mengirim header `Authorization: Bearer <token>`.
 | `GET` | `/trees/list.php` | Login | Daftar pohon beserta `location_name`, `group_name`, `planter_name`. Mendukung filter opsional `?status=`, `?id_t_groups=`, `?id_p_location=`. |
 | `GET` | `/trees/detail.php?id={id}` | Login | Detail pohon berdasarkan `id_tree`. |
 | `POST` | `/trees/create.php` | Login | JSON: `id_t_groups`, `tree_code` (unik, max 50), `latitude`, `longitude`, `planted_at` (`Y-m-d H:i:s`). `id_p_location` & `species` otomatis diambil dari `tree_groups`. Status awal: `current_status = 'sehat'`, `verification_status = 'pending'`. |
-| `PUT` | `/trees/update.php` | Admin | JSON: `id_tree`, `id_t_groups`, `tree_code`, `latitude`, `longitude`, `planted_at`. Memperbarui counter grup lama & baru. |
-| `DELETE` | `/trees/delete.php?id={id}` | Admin | Hapus pohon & hitung ulang counter grup. Return `409` jika masih punya `tree_logs`. |
-| `PATCH` | `/trees/verify.php` | Admin | JSON: `id_tree`, `verification_status` (`approved` \| `rejected`). Hanya memproses pohon yang masih `pending` (jika sudah diverifikasi, return `409`). Menghitung ulang counter grup. |
+| `PUT` | `/trees/update.php` | Login (admin/relawan) | JSON: `id_tree`, `id_t_groups`, `tree_code`, `latitude`, `longitude`, `planted_at`. Memperbarui counter grup lama & baru. |
+| `DELETE` | `/trees/delete.php?id={id}` | Login (admin/relawan) | Hapus pohon & hitung ulang counter grup. Return `409` jika masih punya `tree_logs`. |
+| `PATCH` | `/trees/verify.php` | Login (admin/relawan) | JSON: `id_tree`, `verification_status` (`approved` \| `rejected`). Hanya memproses pohon yang masih `pending` (jika sudah diverifikasi, return `409`). Menghitung ulang counter grup. |
 
 ### G. Riwayat Pemantauan Pohon (`/tree-logs`)
 | Method | Endpoint | Akses | Request & Perilaku |
@@ -224,24 +224,24 @@ Endpoint terproteksi wajib mengirim header `Authorization: Bearer <token>`.
 | `GET` | `/tree-logs/list.php` | Login | Daftar log beserta `tree_code`, `group_name`, `updater_name`, `verifier_name`. Mendukung filter opsional `?id_tree=`. |
 | `GET` | `/tree-logs/detail.php?id={id}` | Login | Detail satu log berdasarkan `id_t_logs`. |
 | `POST` | `/tree-logs/create.php` | Login | `multipart/form-data`: `id_tree`, `health_status` (`sehat`\|`butuh_perawatan`\|`mati`), `captured_lat`, `captured_lng`, `captured_at` (`Y-m-d H:i:s`), `height_cm` (opsional, integer >= 0), `notes` (opsional), `photo` (file JPG/PNG/WEBP max 5 MB). Status awal `pending`. |
-| `PUT` | `/tree-logs/update.php` | Admin | JSON: `id_t_logs`, `height_cm`, `health_status`, `notes`, `captured_lat`, `captured_lng`, `captured_at`. Hanya bisa mengubah log yang masih `pending`. |
-| `DELETE` | `/tree-logs/delete.php?id={id}` | Admin | Hapus log dalam transaksi DB, panggil `syncTreeAfterLogChange()`, lalu hapus file foto fisik. |
-| `PATCH` | `/tree-logs/verify.php` | Admin | JSON: `id_t_logs`, `verification_status` (`approved` \| `rejected`). Menggunakan `SELECT ... FOR UPDATE` dalam transaksi DB, mencatat `verified_by`, dan memanggil `syncTreeAfterLogChange()`. |
+| `PUT` | `/tree-logs/update.php` | Login (admin/relawan) | JSON: `id_t_logs`, `height_cm`, `health_status`, `notes`, `captured_lat`, `captured_lng`, `captured_at`. Hanya bisa mengubah log yang masih `pending`. |
+| `DELETE` | `/tree-logs/delete.php?id={id}` | Login (admin/relawan) | Hapus log dalam transaksi DB, panggil `syncTreeAfterLogChange()`, lalu hapus file foto fisik. |
+| `PATCH` | `/tree-logs/verify.php` | Login (admin/relawan) | JSON: `id_t_logs`, `verification_status` (`approved` \| `rejected`). Menggunakan `SELECT ... FOR UPDATE` dalam transaksi DB, mencatat `verified_by`, dan memanggil `syncTreeAfterLogChange()`. |
 
 ### H. Laporan (`/reports`)
 | Method | Endpoint | Akses | Request & Perilaku |
 |---|---|---|---|
 | `GET` | `/reports/list.php` | Login | Daftar laporan beserta `location_name`, `generator_name`. |
 | `GET` | `/reports/detail.php?id={id}` | Login | Detail laporan berdasarkan `id_report`. |
-| `POST` | `/reports/create.php` | Admin | `multipart/form-data`: `id_p_location`, `report_title` (max 180), `report_file` (PDF max 10 MB). Otomatis menghitung `total_trees` & `survival_rate` lokasi dari pohon `approved`. |
-| `PUT` | `/reports/update.php` | Admin | JSON: `id_report`, `report_title`. |
-| `DELETE` | `/reports/delete.php?id={id}` | Admin | Hapus record laporan & file PDF fisik. |
+| `POST` | `/reports/create.php` | Login (admin/relawan) | `multipart/form-data`: `id_p_location`, `report_title` (max 180), `report_file` (PDF max 10 MB). Otomatis menghitung `total_trees` & `survival_rate` lokasi dari pohon `approved`. |
+| `PUT` | `/reports/update.php` | Login (admin/relawan) | JSON: `id_report`, `report_title`. |
+| `DELETE` | `/reports/delete.php?id={id}` | Login (admin/relawan) | Hapus record laporan & file PDF fisik. |
 | `GET` | `/reports/download.php?id={id}` | Login | Mengirim stream binary PDF (`Content-Type: application/pdf`, `Content-Disposition: attachment; filename="laporan-{id}.pdf"`). |
 
 ### I. Sinkronisasi Offline (`/sync`)
 | Method | Endpoint | Akses | Request & Perilaku |
 |---|---|---|---|
-| `POST` | `/sync/batch.php` | Login | JSON: `{"items": [ ... ]}`. Diproses dalam satu transaksi DB. Mendukung 3 tipe item (`type`):<br>1. `create_tree_group`: membuat grup baru; jika ada `temp_group_id`, dipetakan ke ID asli untuk item berikutnya dalam batch.<br>2. `create_tree`: mendukung `temp_group_id` atau `id_t_groups`, idempoten terhadap `tree_code` (skip insert jika sudah ada), memetakan `temp_tree_id`.<br>3. `create_tree_log`: mendukung `temp_tree_id` atau `id_tree`, foto via `photo_path` atau `photo_base64` (disimpan ke `uploads/logs/`).<br>Di akhir batch, memanggil `recalculateTreeGroupCounters()` untuk semua grup terdampak. |
+| `POST` | `/sync/batch.php` | Login | JSON: `{"items": [ ... ]}`. Diproses dalam satu transaksi DB. Mendukung 3 tipe item (`type`):<br>1. `create_tree_group`: membuat grup baru dari `location_name` atau `id_p_location` (format antrean lama); lokasi dibuat/digunakan kembali secara atomik. Jika ada `temp_group_id`, dipetakan ke ID asli untuk item berikutnya dalam batch.<br>2. `create_tree`: mendukung `temp_group_id` atau `id_t_groups`, idempoten terhadap `tree_code` (skip insert jika sudah ada), memetakan `temp_tree_id`.<br>3. `create_tree_log`: mendukung `temp_tree_id` atau `id_tree`, foto via `photo_path` atau `photo_base64` (disimpan ke `uploads/logs/`).<br>Di akhir batch, memanggil `recalculateTreeGroupCounters()` untuk semua grup terdampak. |
 
 ---
 
@@ -255,7 +255,7 @@ Endpoint terproteksi wajib mengirim header `Authorization: Bearer <token>`.
 2. **Error Handling:**
    - `400`: Format JSON invalid atau parameter ID tidak valid.
    - `401`: Token tidak ada / tidak valid / kedaluwarsa, atau kredensial salah.
-   - `403`: Bukan admin saat mengakses endpoint khusus admin.
+   - `403`: Role tidak diizinkan saat mengakses operasi pengelolaan.
    - `404`: Resource tidak ditemukan.
    - `405`: HTTP method tidak sesuai.
    - `409`: Konflik data (duplikat email/`tree_code`, FK constraint `23000`, atau verifikasi ganda).

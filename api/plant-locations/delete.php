@@ -31,7 +31,7 @@ try {
     $db = (new Database())->connect();
 
     $user = authenticateUser($db);
-    requireAdmin($user);
+    requireManagementAccess($user);
 
     $query = $db->prepare(
         "DELETE FROM plant_locations

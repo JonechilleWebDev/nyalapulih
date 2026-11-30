@@ -4,6 +4,7 @@ require_once __DIR__ . "/../cors.php";
 require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../../middleware/auth_middleware.php";
 require_once __DIR__ . "/../../middleware/tree_group_counter.php";
+require_once __DIR__ . "/../../middleware/tree_group_helpers.php";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     http_response_code(405);
@@ -116,11 +117,14 @@ try {
         $payload = is_array($item["payload"] ?? null) ? $item["payload"] : $item;
 
         if ($type === "create_tree_group") {
-            $idLocation = (int) ($payload["id_p_location"] ?? 0);
-            $groupName = trim($payload["group_name"] ?? "");
-            $species = trim($payload["species"] ?? "");
+            $groupName = isset($payload["group_name"]) && is_string($payload["group_name"])
+                ? trim($payload["group_name"])
+                : "";
+            $species = isset($payload["species"]) && is_string($payload["species"])
+                ? trim($payload["species"])
+                : "";
 
-            if ($idLocation <= 0 || $groupName === "" || $species === "") {
+            if ($groupName === "" || $species === "") {
                 throw new InvalidArgumentException("Data kelompok pohon tidak lengkap");
             }
 
@@ -134,40 +138,22 @@ try {
                 "planted_at"
             );
 
-            $stmtLoc = $db->prepare("SELECT id_p_location FROM plant_locations WHERE id_p_location = :id LIMIT 1");
-            $stmtLoc->execute(["id" => $idLocation]);
-            if (!$stmtLoc->fetch()) {
-                throw new InvalidArgumentException("Lokasi penanaman ID $idLocation tidak ditemukan");
-            }
-
-            $stmt = $db->prepare("
-                INSERT INTO tree_groups (
-                    id_p_location, created_by, group_name, species,
-                    total_planted, alive_count, center_lat, center_lng, planted_at
-                ) VALUES (
-                    :location, :created_by, :group_name, :species,
-                    0, 0, :lat, :lng, :planted_at
-                )
-            ");
-            $stmt->execute([
-                "location" => $idLocation,
-                "created_by" => $userId,
-                "group_name" => $groupName,
-                "species" => $species,
-                "lat" => $centerLat,
-                "lng" => $centerLng,
-                "planted_at" => $plantedAt
-            ]);
-
-            $newGroupId = (int) $db->lastInsertId();
-            if (!empty($payload["temp_group_id"])) {
-                $tempGroupMap[(string) $payload["temp_group_id"]] = $newGroupId;
-            }
+            $tempGroupId = $payload["temp_group_id"] ?? $item["temp_group_id"] ?? null;
+            $newGroupId = createSyncedTreeGroup(
+                $db,
+                $userId,
+                $payload,
+                $centerLat,
+                $centerLng,
+                $plantedAt,
+                $tempGroupMap,
+                $tempGroupId
+            );
             $affectedGroupIds[$newGroupId] = true;
             $syncedCount++;
 
         } elseif ($type === "create_tree") {
-            $tempGroupId = (string) ($payload["temp_group_id"] ?? "");
+            $tempGroupId = (string) ($payload["temp_group_id"] ?? $item["temp_group_id"] ?? "");
             $groupId = ($tempGroupId !== "" && isset($tempGroupMap[$tempGroupId]))
                 ? $tempGroupMap[$tempGroupId]
                 : (int) ($payload["id_t_groups"] ?? 0);
@@ -234,7 +220,7 @@ try {
             $syncedCount++;
 
         } elseif ($type === "create_tree_log") {
-            $tempTreeId = (string) ($payload["temp_tree_id"] ?? "");
+            $tempTreeId = (string) ($payload["temp_tree_id"] ?? $item["temp_tree_id"] ?? "");
             $treeId = ($tempTreeId !== "" && isset($tempTreeMap[$tempTreeId]))
                 ? $tempTreeMap[$tempTreeId]
                 : (int) ($payload["id_tree"] ?? 0);

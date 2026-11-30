@@ -25,7 +25,7 @@ try {
     $db = $database->connect();
 
     $user = authenticateUser($db);
-    requireAdmin($user);
+    requireManagementAccess($user);
 
     $stmt = $db->prepare("
         SELECT file_path

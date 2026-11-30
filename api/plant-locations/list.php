@@ -17,7 +17,15 @@ try {
     authenticateUser($db);
 
     $query = $db->query(
-        "SELECT * FROM plant_locations
+        "SELECT
+            id_p_location,
+            name,
+            region,
+            description,
+            center_lat,
+            center_lng,
+            created_at
+         FROM plant_locations
          ORDER BY created_at DESC"
     );
 

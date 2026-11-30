@@ -22,11 +22,14 @@ CREATE TABLE auth_tokens (
 CREATE TABLE plant_locations (
   id_p_location INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(150) NOT NULL,
+  normalized_name VARCHAR(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin
+    GENERATED ALWAYS AS (LOWER(TRIM(name))) STORED,
   region VARCHAR(120) NULL,
   description TEXT NULL,
   center_lat DECIMAL(10,8) NOT NULL,
   center_lng DECIMAL(11,8) NOT NULL,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_plant_locations_normalized_name (normalized_name)
 );
 
 CREATE TABLE tree_groups (

@@ -33,7 +33,7 @@ try {
     $db = $database->connect();
 
     $user = authenticateUser($db);
-    requireAdmin($user);
+    requireManagementAccess($user);
 
     $stmt = $db->prepare("
         SELECT id_p_location

@@ -38,7 +38,7 @@ try {
     $db = $database->connect();
 
     $user = authenticateUser($db);
-    requireAdmin($user);
+    requireManagementAccess($user);
 
     $db->beginTransaction();
 

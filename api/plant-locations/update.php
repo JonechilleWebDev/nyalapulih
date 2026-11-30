@@ -64,7 +64,7 @@ try {
     $db = (new Database())->connect();
 
     $user = authenticateUser($db);
-    requireAdmin($user);
+    requireManagementAccess($user);
 
     // Pastikan lokasi tersedia
     $check = $db->prepare(

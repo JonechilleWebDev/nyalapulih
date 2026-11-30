@@ -2,6 +2,7 @@
 require_once __DIR__ . "/../cors.php";
 require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../../middleware/auth_middleware.php";
+require_once __DIR__ . "/../../middleware/tree_group_helpers.php";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     http_response_code(405);
@@ -23,20 +24,17 @@ if (!is_array($data)) {
     exit;
 }
 
-$idLocation = filter_var(
-    $data["id_p_location"] ?? null,
-    FILTER_VALIDATE_INT
-);
-
-$groupName = trim($data["group_name"] ?? "");
-$species = trim($data["species"] ?? "");
+$groupName = isset($data["group_name"]) && is_string($data["group_name"])
+    ? trim($data["group_name"])
+    : "";
+$species = isset($data["species"]) && is_string($data["species"])
+    ? trim($data["species"])
+    : "";
 $lat = $data["center_lat"] ?? null;
 $lng = $data["center_lng"] ?? null;
 $plantedAt = $data["planted_at"] ?? "";
 
 if (
-    !$idLocation ||
-    $idLocation < 1 ||
     $groupName === "" ||
     $species === "" ||
     !is_numeric($lat) ||
@@ -85,85 +83,44 @@ if (
 }
 
 try {
-    $db = (new Database())->connect();
+    $database = new Database();
+    $db = $database->connect();
 
     // Ambil identitas pengguna dari token
     $user = authenticateUser($db);
 
-    // Pastikan lokasi tersedia
-    $check = $db->prepare(
-        "SELECT id_p_location
-         FROM plant_locations
-         WHERE id_p_location = :id"
+    $db->beginTransaction();
+    $group = createTreeGroupRecord(
+        $db,
+        (int) $user["id_user"],
+        $data,
+        $lat,
+        $lng,
+        $plantedAt
     );
-
-    $check->execute(["id" => $idLocation]);
-
-    if (!$check->fetch()) {
-        http_response_code(404);
-        echo json_encode([
-            "success" => false,
-            "message" => "Lokasi penanaman tidak ditemukan"
-        ]);
-        exit;
-    }
-
-    $query = $db->prepare(
-        "INSERT INTO tree_groups
-        (
-            id_p_location,
-            created_by,
-            group_name,
-            species,
-            total_planted,
-            alive_count,
-            center_lat,
-            center_lng,
-            planted_at
-        )
-        VALUES
-        (
-            :location,
-            :created_by,
-            :group_name,
-            :species,
-            0,
-            0,
-            :lat,
-            :lng,
-            :planted_at
-        )"
-    );
-
-    $query->execute([
-        "location" => $idLocation,
-        "created_by" => $user["id_user"],
-        "group_name" => $groupName,
-        "species" => $species,
-        "lat" => $lat,
-        "lng" => $lng,
-        "planted_at" => $plantedAt
-    ]);
+    $db->commit();
 
     http_response_code(201);
     echo json_encode([
         "success" => true,
         "message" => "Kelompok pohon berhasil dibuat",
-        "data" => [
-            "id_t_groups" => (int) $db->lastInsertId(),
-            "id_p_location" => $idLocation,
-            "created_by" => (int) $user["id_user"],
-            "group_name" => $groupName,
-            "species" => $species,
-            "total_planted" => 0,
-            "alive_count" => 0,
-            "center_lat" => $lat,
-            "center_lng" => $lng,
-            "planted_at" => $plantedAt
-        ]
+        "data" => $group
     ]);
 
+} catch (InvalidArgumentException $e) {
+    if (isset($db) && $db->inTransaction()) {
+        $db->rollBack();
+    }
+
+    http_response_code(422);
+    echo json_encode([
+        "success" => false,
+        "message" => $e->getMessage()
+    ]);
 } catch (PDOException $e) {
+    if (isset($db) && $db->inTransaction()) {
+        $db->rollBack();
+    }
     error_log("Tree Groups Create Error: " . $e->getMessage());
 
     http_response_code(500);

@@ -94,7 +94,7 @@ try {
     $db = (new Database())->connect();
 
     $user = authenticateUser($db);
-    requireAdmin($user);
+    requireManagementAccess($user);
 
     // Pastikan kelompok tersedia
     $check = $db->prepare(

@@ -414,15 +414,15 @@ NyalaPulih menggunakan sistem Role-Based Access Control (RBAC) untuk membedakan 
 
 | Role | Keterangan |
 |---|---|
-| `volunteer` | Pengguna yang terdaftar sebagai sukarelawan |
-| `admin` | Pengguna dengan hak akses administrator |
+| `relawan` | Pengguna sukarelawan; dapat menggunakan seluruh operasi API yang tersedia untuk admin |
+| `admin` | Role administrator; hak operasi pengelolaan sama dengan relawan |
 
 ### Ketentuan Role
 
-- Setiap pengguna yang mendaftar melalui endpoint Register otomatis mendapatkan role `volunteer`.
+- Setiap pengguna yang mendaftar melalui endpoint Register otomatis mendapatkan role `relawan`.
 - Role `admin` tidak dapat dipilih melalui registrasi publik.
 - Penetapan administrator dilakukan oleh administrator yang berwenang atau melalui pengaturan database selama tahap pengembangan.
-- Setiap endpoint yang membutuhkan hak administrator wajib melakukan validasi role di backend.
+- Operasi pengelolaan yang sebelumnya khusus admin kini tersedia bagi semua pengguna terautentikasi dengan role `relawan` atau `admin`.
 
 ### Mengubah Role Pengguna
 
@@ -438,7 +438,7 @@ Mengembalikan akun menjadi sukarelawan:
 
 ```sql
 UPDATE users
-SET role = 'volunteer'
+SET role = 'relawan'
 WHERE email = 'admin@nyalapulih.com';
 ```
 

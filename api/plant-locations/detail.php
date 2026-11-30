@@ -28,7 +28,15 @@ try {
     authenticateUser($db);
 
     $query = $db->prepare(
-        "SELECT * FROM plant_locations
+        "SELECT
+            id_p_location,
+            name,
+            region,
+            description,
+            center_lat,
+            center_lng,
+            created_at
+         FROM plant_locations
          WHERE id_p_location = :id
          LIMIT 1"
     );
