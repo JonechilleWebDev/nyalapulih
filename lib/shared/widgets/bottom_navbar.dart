@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:nyalapulih/app/core/theme/app_colors.dart';
 
 class AppBottomNavBar extends StatefulWidget {
-  
   const AppBottomNavBar({
     super.key,
     required this.currentIndex,
@@ -22,16 +21,11 @@ class _AppBottomNavBarState extends State<AppBottomNavBar> {
 
   static const _items = [
     _NavigationItem(Icons.home_outlined, Icons.home_rounded, 'Home'),
-    _NavigationItem(Icons.explore_outlined, Icons.explore_rounded, 'Jelajahi'),
-    _NavigationItem(
-      Icons.assignment_outlined,
-      Icons.assignment_rounded,
-      'Aktivitas',
-    ),
+    _NavigationItem(Icons.forest_outlined, Icons.forest_rounded, 'Pohon'),
     _NavigationItem(
       Icons.person_outline_rounded,
       Icons.person_rounded,
-      'Profil',
+      'Profile',
     ),
   ];
 
