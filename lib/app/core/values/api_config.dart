@@ -11,8 +11,8 @@ class ApiConfig {
   /// - Emulator Android + `php -S 0.0.0.0:8000 -t api` -> 'http://10.0.2.2:8000'
   /// - Emulator Android + Apache Laragon -> 'http://10.0.2.2/nyalapulih/api'
   /// - HP Fisik (Wi-Fi/Hotspot sama) -> ganti ke IP Laptop, misal 'http://192.168.1.10:8000'
-  static const String defaultBaseUrl = 'http://localhost:80/nyalapulih/api';
-  /// static const String defaultBaseUrl = 'http://127.0.0.1:8000';
+  /// static const String defaultBaseUrl = 'http://localhost:80/nyalapulih/api';
+  static const String defaultBaseUrl = 'http://127.0.0.1:8000';
 
   /// Mengambil Base URL aktif (mendukung fitur "Ganti URL Server" di tab Profile)
   static String get baseUrl {

@@ -1,6 +1,5 @@
 import 'package:get/get.dart';
 
-import '../../modules/auth/bindings/auth_binding.dart';
 import '../../modules/onboarding/views/splash_view.dart';
 import '../../modules/onboarding/views/get_started_view.dart';
 import '../../modules/activity/views/activity_view.dart';
@@ -16,6 +15,8 @@ import '../../modules/trees/controllers/tree_log_controller.dart';
 import '../../modules/trees/views/plant_tree_form_view.dart';
 import '../../modules/trees/views/tree_log_form_view.dart';
 import '../../modules/trees/views/trees_view.dart';
+import '../../modules/trees/views/tree_detail_view.dart';
+import '../../modules/trees/controllers/tree_detail_controller.dart';
 import '../../data/providers/home_local_provider.dart';
 import '../../data/providers/trees_provider.dart';
 import '../../data/repositories/trees_repository.dart';
@@ -23,22 +24,10 @@ import 'app_routes.dart';
 
 class AppPages {
   static final routes = [
-    GetPage(
-      name: AppRoutes.splash,
-      page: () => const SplashView(),
-    ),
-    GetPage(
-      name: AppRoutes.getStarted,
-      page: () => const GetStartedView(),
-    ),
-    GetPage(
-      name: AppRoutes.login,
-      page: () => const LoginView(),
-    ),
-    GetPage(
-      name: AppRoutes.register,
-      page: () => const RegisterView(),
-    ),
+    GetPage(name: AppRoutes.splash, page: () => const SplashView()),
+    GetPage(name: AppRoutes.getStarted, page: () => const GetStartedView()),
+    GetPage(name: AppRoutes.login, page: () => const LoginView()),
+    GetPage(name: AppRoutes.register, page: () => const RegisterView()),
     GetPage(
       name: AppRoutes.home,
       page: () => const HomeView(),
@@ -92,6 +81,29 @@ class AppPages {
         }
         Get.lazyPut<TreeLogController>(
           () => TreeLogController(repository: Get.find<TreesRepository>()),
+        );
+      }),
+    ),
+    GetPage(
+      name: AppRoutes.treeDetail,
+      page: () => const TreeDetailView(),
+      binding: BindingsBuilder(() {
+        if (!Get.isRegistered<HomeLocalProvider>()) {
+          Get.lazyPut<HomeLocalProvider>(() => HomeLocalProvider());
+        }
+        if (!Get.isRegistered<TreesProvider>()) {
+          Get.lazyPut<TreesProvider>(() => TreesProvider());
+        }
+        if (!Get.isRegistered<TreesRepository>()) {
+          Get.lazyPut<TreesRepository>(
+            () => TreesRepository(
+              remoteProvider: Get.find<TreesProvider>(),
+              localProvider: Get.find<HomeLocalProvider>(),
+            ),
+          );
+        }
+        Get.lazyPut<TreeDetailController>(
+          () => TreeDetailController(repository: Get.find<TreesRepository>()),
         );
       }),
     ),

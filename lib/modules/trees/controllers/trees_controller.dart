@@ -79,6 +79,10 @@ class TreesController extends GetxController {
     }
   }
 
+  Future<void> openTreeDetail(TreeModel tree) async {
+    await Get.toNamed(AppRoutes.treeDetail, arguments: {'tree': tree});
+  }
+
   Future<void> _refreshAll() async {
     await loadTrees();
     if (Get.isRegistered<HomeController>()) {

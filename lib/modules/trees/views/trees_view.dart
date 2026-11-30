@@ -41,9 +41,7 @@ class TreesView extends GetView<TreesController> {
                           children: [
                             Text(
                               'Data Pohon',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .headlineSmall
+                              style: Theme.of(context).textTheme.headlineSmall
                                   ?.copyWith(
                                     color: AppColors.dark,
                                     fontWeight: FontWeight.w700,
@@ -140,9 +138,8 @@ class TreesView extends GetView<TreesController> {
                               selected:
                                   controller.selectedStatus.value ==
                                   'butuh_perawatan',
-                              onTap: () => controller.setStatusFilter(
-                                'butuh_perawatan',
-                              ),
+                              onTap: () =>
+                                  controller.setStatusFilter('butuh_perawatan'),
                             ),
                             const SizedBox(width: 8),
                             _FilterChipItem(
@@ -220,6 +217,7 @@ class TreesView extends GetView<TreesController> {
                       return _TreeCard(
                         tree: tree,
                         onUpdateStatus: () => controller.openTreeLogForm(tree),
+                        onOpenDetail: () => controller.openTreeDetail(tree),
                       );
                     },
                   );
@@ -268,10 +266,15 @@ class _FilterChipItem extends StatelessWidget {
 }
 
 class _TreeCard extends StatelessWidget {
-  const _TreeCard({required this.tree, required this.onUpdateStatus});
+  const _TreeCard({
+    required this.tree,
+    required this.onUpdateStatus,
+    required this.onOpenDetail,
+  });
 
   final TreeModel tree;
   final VoidCallback onUpdateStatus;
+  final VoidCallback onOpenDetail;
 
   Color _statusColor(String status) {
     switch (status) {
@@ -304,132 +307,139 @@ class _TreeCard extends StatelessWidget {
     final isLocal = tree.syncStatus == 'local';
     final statusColor = _statusColor(tree.currentStatus);
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.cardSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.45),
-                  borderRadius: BorderRadius.circular(12),
+    return InkWell(
+      onTap: onOpenDetail,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.cardSurface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.park_rounded,
+                    color: AppColors.accent,
+                    size: 22,
+                  ),
                 ),
-                child: const Icon(
-                  Icons.park_rounded,
-                  color: AppColors.accent,
-                  size: 22,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${tree.treeCode} • ${tree.species}',
+                        style: const TextStyle(
+                          color: AppColors.dark,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        tree.groupName,
+                        style: const TextStyle(
+                          color: AppColors.mutedText,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isLocal
+                        ? Colors.orange.withValues(alpha: 0.15)
+                        : Colors.green.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    isLocal ? 'Lokal' : 'Tersinkron',
+                    style: TextStyle(
+                      color: isLocal
+                          ? Colors.orange.shade800
+                          : Colors.green.shade800,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
                   children: [
-                    Text(
-                      '${tree.treeCode} • ${tree.species}',
-                      style: const TextStyle(
-                        color: AppColors.dark,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: statusColor,
+                        shape: BoxShape.circle,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(width: 6),
                     Text(
-                      tree.groupName,
+                      _statusLabel(tree.currentStatus),
+                      style: const TextStyle(
+                        color: AppColors.dark,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      '(${tree.latitude.toStringAsFixed(4)}, ${tree.longitude.toStringAsFixed(4)})',
                       style: const TextStyle(
                         color: AppColors.mutedText,
-                        fontSize: 12,
+                        fontSize: 11,
                       ),
                     ),
                   ],
                 ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: isLocal
-                      ? Colors.orange.withValues(alpha: 0.15)
-                      : Colors.green.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  isLocal ? 'Lokal' : 'Tersinkron',
-                  style: TextStyle(
-                    color: isLocal
-                        ? Colors.orange.shade800
-                        : Colors.green.shade800,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: statusColor,
-                      shape: BoxShape.circle,
+                TextButton(
+                  onPressed: onUpdateStatus,
+                  style: TextButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.dark,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  Text(
-                    _statusLabel(tree.currentStatus),
-                    style: const TextStyle(
-                      color: AppColors.dark,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    '(${tree.latitude.toStringAsFixed(4)}, ${tree.longitude.toStringAsFixed(4)})',
-                    style: const TextStyle(
-                      color: AppColors.mutedText,
-                      fontSize: 11,
-                    ),
-                  ),
-                ],
-              ),
-              TextButton(
-                onPressed: onUpdateStatus,
-                style: TextButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: AppColors.dark,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
+                  child: const Text(
+                    'Pantau',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                 ),
-                child: const Text(
-                  'Pantau',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

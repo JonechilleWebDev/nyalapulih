@@ -7,6 +7,7 @@ abstract class AppRoutes {
   static const trees = '/trees';
   static const plantTree = '/trees/plant';
   static const treeLog = '/trees/log';
+  static const treeDetail = '/trees/detail';
   static const activity = '/activity';
   static const profile = '/profile';
 }

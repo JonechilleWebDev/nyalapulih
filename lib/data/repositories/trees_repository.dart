@@ -9,6 +9,7 @@ import 'package:nyalapulih/app/core/service/field_capture_service.dart';
 
 import '../../app/core/values/api_config.dart';
 import '../models/tree_model.dart';
+import '../models/tree_log_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/home_local_provider.dart';
 import '../providers/trees_provider.dart';
@@ -42,10 +43,7 @@ class TreesRepository {
   }
 
   Future<void> _saveCachedTrees(List<TreeModel> trees) async {
-    await storage.write(
-      _treesCacheKey,
-      trees.map((e) => e.toJson()).toList(),
-    );
+    await storage.write(_treesCacheKey, trees.map((e) => e.toJson()).toList());
   }
 
   List<TreeModel> _getLocalPendingTrees() {
@@ -72,10 +70,11 @@ class TreesRepository {
             'species': preview['species'] ?? payload['species'] ?? '-',
             'latitude': payload['latitude'] ?? 0.0,
             'longitude': payload['longitude'] ?? 0.0,
-            'planted_at':
-                payload['planted_at'] ?? preview['recorded_at'] ?? '',
+            'planted_at': payload['planted_at'] ?? preview['recorded_at'] ?? '',
             'current_status':
-                preview['health_status'] ?? payload['current_status'] ?? 'sehat',
+                preview['health_status'] ??
+                payload['current_status'] ??
+                'sehat',
             'verification_status': preview['verification_status'] ?? 'pending',
             'sync_status': 'local',
           });
@@ -109,6 +108,45 @@ class TreesRepository {
         trees: [...pendingTrees, ..._getCachedTrees()],
         isOnline: false,
       );
+    }
+  }
+
+  Future<List<TreeLogModel>> loadTreeLogs(String treeId) async {
+    final localLogs = localProvider
+        .getPendingQueue()
+        .where((item) {
+          if (item['type'] != 'create_tree_log') return false;
+          final payload = item['payload'];
+          if (payload is! Map) return false;
+          final payloadTreeId =
+              (payload['id_tree'] ?? payload['temp_tree_id'] ?? '').toString();
+          return payloadTreeId == treeId;
+        })
+        .map((item) {
+          final payload = Map<String, dynamic>.from(item['payload'] as Map);
+          final preview = item['preview'] is Map
+              ? Map<String, dynamic>.from(item['preview'] as Map)
+              : <String, dynamic>{};
+          return TreeLogModel.fromJson({
+            ...payload,
+            'id': preview['id'],
+            'recorded_at':
+                payload['captured_at'] ?? preview['recorded_at'] ?? '',
+            'verification_status': 'pending',
+            'sync_status': 'local',
+          });
+        })
+        .toList();
+
+    try {
+      final remoteLogs = await remoteProvider.fetchTreeLogs(treeId);
+      return [...localLogs, ...remoteLogs];
+    } on SocketException {
+      return localLogs;
+    } on TimeoutException {
+      return localLogs;
+    } catch (_) {
+      return localLogs;
     }
   }
 
@@ -163,12 +201,12 @@ class TreesRepository {
         if (groupRes.statusCode < 200 ||
             groupRes.statusCode >= 300 ||
             groupJson['success'] != true) {
-          throw Exception(groupJson['message'] ?? 'Gagal membuat kelompok pohon');
+          throw Exception(
+            groupJson['message'] ?? 'Gagal membuat kelompok pohon',
+          );
         }
 
-        targetGroupId = int.parse(
-          groupJson['data']['id_t_groups'].toString(),
-        );
+        targetGroupId = int.parse(groupJson['data']['id_t_groups'].toString());
         resolvedGroupName = newGroupName ?? 'Grup Baru';
       } else {
         targetGroupId = existingGroupId;
@@ -185,19 +223,16 @@ class TreesRepository {
       });
 
       // 3. Simpan foto bukti tanam awal ke /tree-logs/create.php (multipart)
-      await remoteProvider.createTreeLog(
-        {
-          'id_tree': createdTree.id,
-          'health_status': 'sehat',
-          'captured_lat': capture.latitude,
-          'captured_lng': capture.longitude,
-          'captured_at': capture.timestamp,
-          'notes': (initialNotes != null && initialNotes.trim().isNotEmpty)
-              ? initialNotes.trim()
-              : 'Foto penanaman awal ($resolvedGroupName)',
-        },
-        photoFilePath: capture.photoPath,
-      );
+      await remoteProvider.createTreeLog({
+        'id_tree': createdTree.id,
+        'health_status': 'sehat',
+        'captured_lat': capture.latitude,
+        'captured_lng': capture.longitude,
+        'captured_at': capture.timestamp,
+        'notes': (initialNotes != null && initialNotes.trim().isNotEmpty)
+            ? initialNotes.trim()
+            : 'Foto penanaman awal ($resolvedGroupName)',
+      }, photoFilePath: capture.photoPath);
 
       return true;
     } on SocketException {
@@ -309,18 +344,15 @@ class TreesRepository {
     required FieldCaptureResult capture,
   }) async {
     try {
-      await remoteProvider.createTreeLog(
-        {
-          'id_tree': treeId,
-          'health_status': healthStatus,
-          if (heightCm != null) 'height_cm': heightCm,
-          if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
-          'captured_lat': capture.latitude,
-          'captured_lng': capture.longitude,
-          'captured_at': capture.timestamp,
-        },
-        photoFilePath: capture.photoPath,
-      );
+      await remoteProvider.createTreeLog({
+        'id_tree': treeId,
+        'health_status': healthStatus,
+        if (heightCm != null) 'height_cm': heightCm,
+        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+        'captured_lat': capture.latitude,
+        'captured_lng': capture.longitude,
+        'captured_at': capture.timestamp,
+      }, photoFilePath: capture.photoPath);
       return true;
     } on SocketException {
       await _queueTreeLogOffline(

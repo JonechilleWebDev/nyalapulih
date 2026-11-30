@@ -4,22 +4,22 @@ class AppColors {
   AppColors._();
 
   // Background
-  static const Color bgMain = Color(0xFFF5F7F1);
+  static const Color bgMain = Color(0xFFF5F5EF);
 
   // Primary palette
-  static const Color primary = Color(0xFF78966A);
-  static const Color accent = Color(0xFF285C3A);
-  static const Color accentHover = Color(0xFF1D472C);
-  static const Color dark = Color(0xFF173B29);
+  static const Color primary = Color(0xFF355E3B);
+  static const Color accent = Color(0xFF6B8E4E);
+  static const Color accentHover = Color(0xFF4F7139);
+  static const Color dark = Color(0xFF263D2A);
 
   // Surface
-  static const Color cardSurface = Color(0xFFFDFEF9);
+  static const Color cardSurface = Color(0xFFFFFDF8);
 
   // Supporting colors
-  static const Color mutedText = Color(0xB3173B29);
-  static const Color border = Color(0x26365B40);
+  static const Color mutedText = Color(0xB3263D2A);
+  static const Color border = Color(0x26355E3B);
 
   // Additional nature colors
-  static const Color leaf = Color(0xFFA8BD8F);
-  static const Color sage = Color(0xFFDCE6D2);
+  static const Color leaf = Color(0xFFA3B18A);
+  static const Color sage = Color(0xFFDDE5D5);
 }

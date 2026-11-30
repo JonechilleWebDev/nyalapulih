@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 
 import '../../app/core/values/api_config.dart';
 import '../models/tree_model.dart';
+import '../models/tree_log_model.dart';
 import 'auth_provider.dart';
 
 class TreesProvider {
@@ -55,6 +56,21 @@ class TreesProvider {
     final rawList = data['data'] as List<dynamic>? ?? [];
     return rawList
         .map((e) => TreeModel.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
+  Future<List<TreeLogModel>> fetchTreeLogs(String treeId) async {
+    final response = await client
+        .get(
+          Uri.parse('${ApiConfig.treeLogsList}?id_tree=$treeId'),
+          headers: _authHeaders(),
+        )
+        .timeout(const Duration(seconds: 8));
+
+    final data = _handleResponse(response);
+    final rawList = data['data'] as List<dynamic>? ?? [];
+    return rawList
+        .map((e) => TreeLogModel.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList();
   }
 
