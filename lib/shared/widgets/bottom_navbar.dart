@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:nyalapulih/app/core/theme/app_colors.dart';
 
 class AppBottomNavBar extends StatefulWidget {
+  
   const AppBottomNavBar({
     super.key,
     required this.currentIndex,

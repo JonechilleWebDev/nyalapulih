@@ -3,7 +3,7 @@ class ApiConfig {
 
   // Untuk Flutter Web atau aplikasi desktop
   // yang berjalan pada komputer server.
-  static const String baseUrl = 'http://127.0.0.1:8000';
+  static const String baseUrl = 'http://localhost:80/nyalapulih/api';
 
   // Endpoint autentikasi
   static const String register =

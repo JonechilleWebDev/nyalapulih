@@ -12,8 +12,8 @@ class AuthController extends GetxController {
   // Text Controllers
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
+  final nameController = TextEditingController();
   final confirmPasswordController = TextEditingController();
-  final organizationController = TextEditingController();
 
   // Form Keys
   final loginFormKey = GlobalKey<FormState>();
@@ -23,19 +23,18 @@ class AuthController extends GetxController {
   final isLoginPasswordHidden = true.obs;
   final isRegisterPasswordHidden = true.obs;
   final isConfirmPasswordHidden = true.obs;
+
   final isLoading = false.obs;
 
   // Toggle Password
   void toggleLoginPassword() =>
       isLoginPasswordHidden.toggle();
 
-  /// Flash message sukses (untuk register → login).
-  final successMessage = ''.obs;
+  void toggleRegisterPassword() =>
+      isRegisterPasswordHidden.toggle();
 
-  // ── Toggles ───────────────────────────────────────────
-  void toggleLoginPassword() => isLoginPasswordHidden.toggle();
-  void toggleRegisterPassword() => isRegisterPasswordHidden.toggle();
-  void toggleConfirmPassword() => isConfirmPasswordHidden.toggle();
+  void toggleConfirmPassword() =>
+      isConfirmPasswordHidden.toggle();
 
   // VALIDATION
   String? validateName(String? value) {
@@ -49,9 +48,11 @@ class AuthController extends GetxController {
     if (value == null || value.trim().isEmpty) {
       return 'Email tidak boleh kosong';
     }
+
     if (!GetUtils.isEmail(value.trim())) {
       return 'Format email tidak valid';
     }
+
     return null;
   }
 
@@ -59,9 +60,11 @@ class AuthController extends GetxController {
     if (value == null || value.isEmpty) {
       return 'Password tidak boleh kosong';
     }
+
     if (value.length < 8) {
       return 'Password minimal 8 karakter';
     }
+
     return null;
   }
 
@@ -69,9 +72,11 @@ class AuthController extends GetxController {
     if (value == null || value.isEmpty) {
       return 'Konfirmasi password tidak boleh kosong';
     }
+
     if (value != passwordController.text) {
       return 'Password tidak cocok';
     }
+
     return null;
   }
 
@@ -88,7 +93,6 @@ class AuthController extends GetxController {
         name: nameController.text.trim(),
         email: emailController.text.trim(),
         password: passwordController.text,
-        organization: organizationController.text.trim(),
       );
 
       Get.snackbar(
@@ -100,11 +104,7 @@ class AuthController extends GetxController {
       emailController.clear();
       passwordController.clear();
       confirmPasswordController.clear();
-      organizationController.clear();
-      errorMessage.value = '';
 
-      // Simpan flash message dan arahkan ke login
-      successMessage.value = 'Akun berhasil dibuat. Silakan login.';
       Get.offNamed(AppRoutes.login);
     } catch (e) {
       Get.snackbar(
@@ -155,6 +155,7 @@ class AuthController extends GetxController {
     passwordController.dispose();
     nameController.dispose();
     confirmPasswordController.dispose();
+
     super.onClose();
   }
 }
