@@ -1,30 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../app/core/theme/app_colors.dart';
+import '../../../app/core/utils/avatar_helper.dart';
 import '../controllers/profile_controller.dart';
 import 'edit_profile_view.dart';
 import 'change_password_view.dart';
 
-const Color bgMain = Color(0xFFF8F7F4);
-const Color primaryColor = Color(0xFFDFC7A7);
-const Color darkColor = Color(0xFF432818);
-const Color accentColor = Color(0xFFBC6C25);
-const Color mutedColor = Color(0xFF806D5C);
-
 class ProfileView extends GetView<ProfileController> {
   const ProfileView({super.key});
+
+  // Foto profil dummy, belum terhubung dengan backend.
+  static const String _dummyProfileImage =
+      'https://i.pravatar.cc/300?img=12';
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: bgMain,
+      backgroundColor: AppColors.bgMain,
       body: SafeArea(
         child: Obx(() {
           if (controller.isLoading.value &&
               controller.user.value == null) {
             return const Center(
               child: CircularProgressIndicator(
-                color: accentColor,
+                color: AppColors.accent,
               ),
             );
           }
@@ -32,13 +32,14 @@ class ProfileView extends GetView<ProfileController> {
           final user = controller.user.value;
 
           return RefreshIndicator(
-            color: accentColor,
+            color: AppColors.accent,
             onRefresh: controller.loadProfile,
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               child: Column(
                 children: [
-                  _buildHeader(context, user?.name ?? 'Pengguna'),
+                  _buildHeader(),
+
                   const SizedBox(height: 12),
 
                   Text(
@@ -46,7 +47,7 @@ class ProfileView extends GetView<ProfileController> {
                     style: const TextStyle(
                       fontSize: 21,
                       fontWeight: FontWeight.bold,
-                      color: darkColor,
+                      color: AppColors.dark,
                     ),
                   ),
 
@@ -56,7 +57,7 @@ class ProfileView extends GetView<ProfileController> {
                     user?.email ?? '-',
                     style: const TextStyle(
                       fontSize: 12,
-                      color: mutedColor,
+                      color: AppColors.mutedText,
                     ),
                   ),
 
@@ -67,7 +68,7 @@ class ProfileView extends GetView<ProfileController> {
                       user!.organization!,
                       style: const TextStyle(
                         fontSize: 12,
-                        color: accentColor,
+                        color: AppColors.accent,
                       ),
                     ),
 
@@ -77,7 +78,7 @@ class ProfileView extends GetView<ProfileController> {
                     _formatRole(user?.role ?? ''),
                     style: const TextStyle(
                       fontSize: 11,
-                      color: mutedColor,
+                      color: AppColors.mutedText,
                     ),
                   ),
 
@@ -153,8 +154,8 @@ class ProfileView extends GetView<ProfileController> {
                     _menuItem(
                       icon: Icons.logout,
                       title: 'Keluar akun',
-                      titleColor: Colors.redAccent,
-                      onTap: () => _confirmLogout(),
+                      titleColor: AppColors.accentHover,
+                      onTap: _confirmLogout,
                     ),
                   ]),
 
@@ -168,7 +169,8 @@ class ProfileView extends GetView<ProfileController> {
     );
   }
 
-  Widget _buildHeader(BuildContext context, String name) {
+  // Header profil dengan foto dummy.
+  Widget _buildHeader() {
     return SizedBox(
       height: 185,
       child: Stack(
@@ -179,7 +181,7 @@ class ProfileView extends GetView<ProfileController> {
             child: Container(
               height: 165,
               width: double.infinity,
-              color: primaryColor.withValues(alpha: 0.45),
+              color: AppColors.primary.withValues(alpha: 0.45),
             ),
           ),
 
@@ -194,23 +196,24 @@ class ProfileView extends GetView<ProfileController> {
                   onPressed: () {},
                   icon: const Icon(
                     Icons.notifications_none,
-                    color: darkColor,
+                    color: AppColors.dark,
                   ),
                 ),
+
                 Row(
                   children: [
                     IconButton(
                       onPressed: controller.loadProfile,
                       icon: const Icon(
                         Icons.history,
-                        color: darkColor,
+                        color: AppColors.dark,
                       ),
                     ),
                     IconButton(
                       onPressed: () {},
                       icon: const Icon(
                         Icons.more_vert,
-                        color: darkColor,
+                        color: AppColors.dark,
                       ),
                     ),
                   ],
@@ -224,43 +227,59 @@ class ProfileView extends GetView<ProfileController> {
             left: 0,
             right: 0,
             child: Center(
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: 100,
-                    height: 100,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: primaryColor,
-                      border: Border.all(
-                        color: bgMain,
-                        width: 4,
-                      ),
-                    ),
-                    child: const Icon(
-                      Icons.person,
-                      size: 58,
-                      color: darkColor,
-                    ),
+              child: Container(
+                width: 104,
+                height: 104,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.cardSurface,
+                  border: Border.all(
+                    color: AppColors.bgMain,
+                    width: 3,
                   ),
-                  Positioned(
-                    right: -2,
-                    bottom: 2,
-                    child: Container(
-                      padding: const EdgeInsets.all(7),
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: bgMain,
-                      ),
-                      child: const Icon(
-                        Icons.edit,
-                        size: 16,
-                        color: darkColor,
-                      ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.dark.withValues(alpha: 0.12),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
                     ),
-                  ),
-                ],
+                  ],
+                ),
+                child: Obx(() {
+                  final user = controller.user.value;
+
+                  if (user == null) {
+                    return const CircleAvatar(
+                      backgroundColor: AppColors.primary,
+                      child: Icon(
+                        Icons.person,
+                        color: AppColors.dark,
+                      ),
+                    );
+                  }
+
+                  return ClipOval(
+                    child: Image.network(
+                      AvatarHelper.getAvatarUrl(user.id),
+                      width: 96,
+                      height: 96,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          width: 96,
+                          height: 96,
+                          color: AppColors.primary,
+                          child: const Icon(
+                            Icons.person,
+                            size: 58,
+                            color: AppColors.dark,
+                          ),
+                        );
+                      },
+                    ),
+                  );
+                }),
               ),
             ),
           ),
@@ -269,6 +288,7 @@ class ProfileView extends GetView<ProfileController> {
     );
   }
 
+  // Kartu menu profil.
   Widget _buildMenuCard(List<Widget> children) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20),
@@ -277,14 +297,14 @@ class ProfileView extends GetView<ProfileController> {
         vertical: 8,
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardSurface,
         borderRadius: BorderRadius.circular(13),
         border: Border.all(
-          color: darkColor.withValues(alpha: 0.08),
+          color: AppColors.border,
         ),
         boxShadow: [
           BoxShadow(
-            color: darkColor.withValues(alpha: 0.04),
+            color: AppColors.dark.withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -294,6 +314,7 @@ class ProfileView extends GetView<ProfileController> {
     );
   }
 
+  // Item menu.
   Widget _menuItem({
     required IconData icon,
     required String title,
@@ -308,23 +329,30 @@ class ProfileView extends GetView<ProfileController> {
         padding: const EdgeInsets.symmetric(vertical: 11),
         child: Row(
           children: [
-            Icon(icon, size: 21, color: darkColor),
+            Icon(
+              icon,
+              size: 21,
+              color: AppColors.dark,
+            ),
+
             const SizedBox(width: 12),
+
             Expanded(
               child: Text(
                 title,
                 style: TextStyle(
                   fontSize: 13,
-                  color: titleColor ?? darkColor,
+                  color: titleColor ?? AppColors.dark,
                   fontWeight: FontWeight.w500,
                 ),
               ),
             ),
+
             if (trailing != null)
               Text(
                 trailing,
                 style: const TextStyle(
-                  color: accentColor,
+                  color: AppColors.accent,
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                 ),
@@ -351,29 +379,45 @@ class ProfileView extends GetView<ProfileController> {
   void _confirmLogout() {
     Get.dialog(
       AlertDialog(
-        backgroundColor: bgMain,
-        title: const Text('Keluar akun?'),
+        backgroundColor: AppColors.bgMain,
+        title: const Text(
+          'Keluar akun?',
+          style: TextStyle(color: AppColors.dark),
+        ),
         content: const Text(
           'Apakah kamu yakin ingin keluar dari akun NyalaPulih?',
+          style: TextStyle(color: AppColors.mutedText),
         ),
         actions: [
           TextButton(
             onPressed: Get.back,
-            child: const Text('Batal'),
+            child: const Text(
+              'Batal',
+              style: TextStyle(color: AppColors.mutedText),
+            ),
           ),
+
           TextButton(
             onPressed: () async {
               Get.back();
+
               try {
                 await controller.repository.logout();
                 Get.offAllNamed('/login');
               } catch (e) {
-                Get.snackbar('Gagal', e.toString());
+                Get.snackbar(
+                  'Gagal',
+                  e.toString(),
+                  backgroundColor: AppColors.cardSurface,
+                  colorText: AppColors.dark,
+                );
               }
             },
             child: const Text(
               'Keluar',
-              style: TextStyle(color: Colors.redAccent),
+              style: TextStyle(
+                color: AppColors.accentHover,
+              ),
             ),
           ),
         ],
@@ -403,7 +447,9 @@ class ProfileHeaderClipper extends CustomClipper<Path> {
   }
 
   @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) {
+  bool shouldReclip(
+    covariant CustomClipper<Path> oldClipper,
+  ) {
     return false;
   }
 }

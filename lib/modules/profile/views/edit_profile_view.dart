@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../app/core/theme/app_colors.dart';
+import '../../../app/core/utils/avatar_helper.dart';
 import '../controllers/profile_controller.dart';
-import 'profile_view.dart';
 
 class EditProfileView extends GetView<ProfileController> {
   const EditProfileView({super.key});
@@ -10,10 +11,10 @@ class EditProfileView extends GetView<ProfileController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: bgMain,
+      backgroundColor: AppColors.bgMain,
       appBar: AppBar(
-        backgroundColor: bgMain,
-        foregroundColor: darkColor,
+        backgroundColor: AppColors.bgMain,
+        foregroundColor: AppColors.dark,
         elevation: 0,
         title: const Text(
           'Edit Profil',
@@ -23,9 +24,8 @@ class EditProfileView extends GetView<ProfileController> {
           ),
         ),
       ),
-      body: Obx(() {
-
-        return SingleChildScrollView(
+      body: Obx(
+        () => SingleChildScrollView(
           padding: const EdgeInsets.all(22),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -35,14 +35,43 @@ class EditProfileView extends GetView<ProfileController> {
                   width: 100,
                   height: 100,
                   decoration: const BoxDecoration(
-                    color: primaryColor,
+                    color: AppColors.primary,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
-                    Icons.person,
-                    size: 60,
-                    color: darkColor,
-                  ),
+                  child: Obx(() {
+                    final user = controller.user.value;
+
+                    if (user == null) {
+                      return const CircleAvatar(
+                        backgroundColor: AppColors.primary,
+                        child: Icon(
+                          Icons.person,
+                          color: AppColors.dark,
+                        ),
+                      );
+                    }
+
+                    return ClipOval(
+                      child: Image.network(
+                        AvatarHelper.getAvatarUrl(user.id),
+                        width: 96,
+                        height: 96,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            width: 96,
+                            height: 96,
+                            color: AppColors.primary,
+                            child: const Icon(
+                              Icons.person,
+                              size: 58,
+                              color: AppColors.dark,
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  }),
                 ),
               ),
 
@@ -94,10 +123,10 @@ class EditProfileView extends GetView<ProfileController> {
                       ? null
                       : controller.updateProfile,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: accentColor,
-                    foregroundColor: Colors.white,
+                    backgroundColor: AppColors.accent,
+                    foregroundColor: AppColors.cardSurface,
                     disabledBackgroundColor:
-                        accentColor.withValues(alpha: 0.5),
+                        AppColors.accent.withValues(alpha: 0.5),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -108,7 +137,7 @@ class EditProfileView extends GetView<ProfileController> {
                           height: 22,
                           width: 22,
                           child: CircularProgressIndicator(
-                            color: Colors.white,
+                            color: AppColors.cardSurface,
                             strokeWidth: 2,
                           ),
                         )
@@ -122,8 +151,8 @@ class EditProfileView extends GetView<ProfileController> {
               ),
             ],
           ),
-        );
-      }),
+        ),
+      ),
     );
   }
 
@@ -141,67 +170,59 @@ class EditProfileView extends GetView<ProfileController> {
         Text(
           label,
           style: const TextStyle(
-            color: darkColor,
+            color: AppColors.dark,
             fontWeight: FontWeight.w600,
             fontSize: 13,
           ),
         ),
+
         const SizedBox(height: 8),
+
         TextField(
           controller: controller,
           readOnly: readOnly,
           keyboardType: keyboardType,
           style: const TextStyle(
-            color: darkColor,
+            color: AppColors.dark,
             fontSize: 14,
           ),
           decoration: InputDecoration(
             hintText: hint,
+            hintStyle: const TextStyle(
+              color: AppColors.mutedText,
+            ),
             prefixIcon: Icon(
               icon,
-              color: mutedColor,
+              color: AppColors.mutedText,
               size: 20,
             ),
             filled: true,
-            fillColor: Colors.white,
+            fillColor: AppColors.cardSurface,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 15,
               vertical: 15,
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(
-                color: darkColor.withValues(alpha: 0.12),
+              borderSide: const BorderSide(
+                color: AppColors.border,
               ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(
-                color: darkColor.withValues(alpha: 0.12),
+              borderSide: const BorderSide(
+                color: AppColors.border,
               ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(
-                color: accentColor,
+                color: AppColors.accent,
               ),
             ),
           ),
         ),
       ],
     );
-  }
-
-  String _formatRole(String role) {
-    switch (role.toLowerCase()) {
-      case 'relawan':
-      case 'sukarelawan':
-      case 'volunteer':
-        return 'Relawan';
-      case 'admin':
-        return 'Administrator';
-      default:
-        return role;
-    }
   }
 }
