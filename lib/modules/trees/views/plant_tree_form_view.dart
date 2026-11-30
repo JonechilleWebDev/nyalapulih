@@ -27,15 +27,44 @@ class PlantTreeFormView extends GetView<PlantTreeController> {
             const SizedBox(height: 16),
 
             // 2. Mode Grup Tanam
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text(
-                'Buat Kelompok Tanam Baru Otomatis',
-                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            if (controller.presetGroup == null)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text(
+                  'Buat Kelompok Tanam Baru',
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                ),
+                value: controller.createNewGroup.value,
+                onChanged: (val) {
+                  controller.createNewGroup.value = val;
+                  if (val) controller.selectGroup(null);
+                },
+              )
+            else
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.groups_2_rounded, color: AppColors.dark),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Kelompok: ${controller.selectedGroupName.value}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.dark,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              value: controller.createNewGroup.value,
-              onChanged: (val) => controller.createNewGroup.value = val,
-            ),
             const SizedBox(height: 8),
 
             if (controller.createNewGroup.value) ...[
@@ -54,6 +83,44 @@ class PlantTreeFormView extends GetView<PlantTreeController> {
                   border: OutlineInputBorder(),
                 ),
               ),
+              const SizedBox(height: 12),
+            ] else if (controller.presetGroup == null) ...[
+              Obx(() {
+                final selectedValue =
+                    controller.selectedTempGroupId.value ??
+                    controller.selectedGroupId.value?.toString();
+                return DropdownButtonFormField<String>(
+                  initialValue: selectedValue,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Pilih Kelompok Tanam',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: controller.availableGroups.map((group) {
+                    final value =
+                        (group['temp_group_id'] ?? group['id_t_groups'] ?? '')
+                            .toString();
+                    return DropdownMenuItem(
+                      value: value,
+                      child: Text(
+                        '${group['group_name'] ?? 'Kelompok'} • ${group['species'] ?? '-'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: (value) {
+                    if (value == null) return;
+                    final group = controller.availableGroups.firstWhere(
+                      (item) =>
+                          (item['temp_group_id'] ?? item['id_t_groups'] ?? '')
+                              .toString() ==
+                          value,
+                    );
+                    controller.selectGroup(group);
+                  },
+                );
+              }),
               const SizedBox(height: 12),
             ],
 

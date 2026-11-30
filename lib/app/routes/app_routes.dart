@@ -8,6 +8,9 @@ abstract class AppRoutes {
   static const plantTree = '/trees/plant';
   static const treeLog = '/trees/log';
   static const treeDetail = '/trees/detail';
+  static const treeGroups = '/trees/groups';
+  static const groupTrees = '/trees/group';
+  static const records = '/records';
   static const activity = '/activity';
   static const profile = '/profile';
 }

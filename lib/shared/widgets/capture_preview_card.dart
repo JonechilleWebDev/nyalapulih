@@ -1,6 +1,4 @@
 // lib/shared/widgets/capture_preview_card.dart
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:nyalapulih/app/core/service/field_capture_service.dart';
 import 'package:nyalapulih/app/core/theme/app_colors.dart';
@@ -53,8 +51,8 @@ class CapturePreviewCard extends StatelessWidget {
                 isCapturing
                     ? 'Mengambil Foto & Lokasi GPS...'
                     : (captureResult == null
-                        ? 'Ambil Foto & Lokasi'
-                        : 'Ambil Ulang Foto & Lokasi'),
+                          ? 'Ambil Foto & Lokasi'
+                          : 'Ambil Ulang Foto & Lokasi'),
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
@@ -63,8 +61,8 @@ class CapturePreviewCard extends StatelessWidget {
             const SizedBox(height: 12),
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: Image.file(
-                File(captureResult!.photoPath),
+              child: Image.memory(
+                captureResult!.photoBytes,
                 height: 190,
                 width: double.infinity,
                 fit: BoxFit.cover,

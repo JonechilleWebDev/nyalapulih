@@ -14,8 +14,8 @@ class TreesView extends GetView<TreesController> {
       backgroundColor: AppColors.bgMain,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: controller.openPlantTreeForm,
-        backgroundColor: AppColors.accent,
-        foregroundColor: AppColors.bgMain,
+        backgroundColor: AppColors.primary,
+        foregroundColor: AppColors.dark,
         icon: const Icon(Icons.add_rounded),
         label: const Text(
           'Tanam Pohon',
@@ -34,57 +34,94 @@ class TreesView extends GetView<TreesController> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Kelompok Tanam',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.headlineSmall
+                                    ?.copyWith(
+                                      color: AppColors.dark,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                              ),
+                              const SizedBox(height: 4),
+                              const Text(
+                                'Pilih kelompok untuk melihat pohon di dalamnya',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: AppColors.mutedText,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              'Data Pohon',
-                              style: Theme.of(context).textTheme.headlineSmall
-                                  ?.copyWith(
+                            Obx(
+                              () => Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.sage,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  '${controller.groups.length} Grup',
+                                  style: const TextStyle(
                                     color: AppColors.dark,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                   ),
+                                ),
+                              ),
                             ),
-                            const SizedBox(height: 4),
-                            const Text(
-                              'Daftar, geo-tagging, dan pemantauan tanaman',
-                              style: TextStyle(
-                                color: AppColors.mutedText,
-                                fontSize: 13,
+                            const SizedBox(width: 2),
+                            IconButton(
+                              tooltip: 'Kelola kelompok',
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.all(6),
+                              constraints: const BoxConstraints(),
+                              onPressed: controller.openGroupManagement,
+                              icon: const Icon(
+                                Icons.groups_2_outlined,
+                                color: AppColors.dark,
+                                size: 22,
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Kelola lokasi dan laporan',
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.all(6),
+                              constraints: const BoxConstraints(),
+                              onPressed: controller.openRecordsManagement,
+                              icon: const Icon(
+                                Icons.folder_open_outlined,
+                                color: AppColors.dark,
+                                size: 22,
                               ),
                             ),
                           ],
-                        ),
-                        Obx(
-                          () => Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              '${controller.trees.length} Pohon',
-                              style: const TextStyle(
-                                color: AppColors.dark,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 14),
                     TextField(
-                      onChanged: controller.setSearchQuery,
+                      onChanged: controller.setGroupSearchQuery,
                       style: const TextStyle(color: AppColors.dark),
                       decoration: InputDecoration(
-                        hintText: 'Cari kode pohon, spesies, atau klaster...',
+                        hintText: 'Cari nama grup, spesies, atau lokasi...',
                         hintStyle: const TextStyle(
                           color: AppColors.mutedText,
                           fontSize: 13,
@@ -113,45 +150,6 @@ class TreesView extends GetView<TreesController> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Obx(
-                      () => SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            _FilterChipItem(
-                              label: 'Semua',
-                              selected:
-                                  controller.selectedStatus.value == 'semua',
-                              onTap: () => controller.setStatusFilter('semua'),
-                            ),
-                            const SizedBox(width: 8),
-                            _FilterChipItem(
-                              label: 'Sehat',
-                              selected:
-                                  controller.selectedStatus.value == 'sehat',
-                              onTap: () => controller.setStatusFilter('sehat'),
-                            ),
-                            const SizedBox(width: 8),
-                            _FilterChipItem(
-                              label: 'Butuh Perawatan',
-                              selected:
-                                  controller.selectedStatus.value ==
-                                  'butuh_perawatan',
-                              onTap: () =>
-                                  controller.setStatusFilter('butuh_perawatan'),
-                            ),
-                            const SizedBox(width: 8),
-                            _FilterChipItem(
-                              label: 'Mati',
-                              selected:
-                                  controller.selectedStatus.value == 'mati',
-                              onTap: () => controller.setStatusFilter('mati'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -163,7 +161,7 @@ class TreesView extends GetView<TreesController> {
                     );
                   }
 
-                  final items = controller.filteredTrees;
+                  final items = controller.filteredGroups;
                   if (items.isEmpty) {
                     return ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
@@ -179,13 +177,13 @@ class TreesView extends GetView<TreesController> {
                           child: Column(
                             children: [
                               const Icon(
-                                Icons.forest_outlined,
+                                Icons.groups_2_outlined,
                                 size: 44,
                                 color: AppColors.accent,
                               ),
                               const SizedBox(height: 12),
                               const Text(
-                                'Belum ada data pohon',
+                                'Belum ada kelompok tanam',
                                 style: TextStyle(
                                   color: AppColors.dark,
                                   fontWeight: FontWeight.w700,
@@ -194,7 +192,7 @@ class TreesView extends GetView<TreesController> {
                               ),
                               const SizedBox(height: 6),
                               const Text(
-                                'Tekan tombol "Tanam Pohon" di kanan bawah untuk mencatat pohon baru.',
+                                'Gunakan kelola grup, atau buat grup baru saat mulai menanam pohon.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: AppColors.mutedText,
@@ -213,11 +211,11 @@ class TreesView extends GetView<TreesController> {
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 90),
                     itemCount: items.length,
                     itemBuilder: (context, index) {
-                      final tree = items[index];
-                      return _TreeCard(
-                        tree: tree,
-                        onUpdateStatus: () => controller.openTreeLogForm(tree),
-                        onOpenDetail: () => controller.openTreeDetail(tree),
+                      final group = items[index];
+                      return _GroupCard(
+                        group: group,
+                        treeCount: controller.countTreesInGroup(group),
+                        onTap: () => controller.openGroupTrees(group),
                       );
                     },
                   );
@@ -231,33 +229,108 @@ class TreesView extends GetView<TreesController> {
   }
 }
 
-class _FilterChipItem extends StatelessWidget {
-  const _FilterChipItem({
-    required this.label,
-    required this.selected,
+class _GroupCard extends StatelessWidget {
+  const _GroupCard({
+    required this.group,
+    required this.treeCount,
     required this.onTap,
   });
 
-  final String label;
-  final bool selected;
+  final Map<String, dynamic> group;
+  final int treeCount;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.accent : AppColors.primary,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: selected ? AppColors.bgMain : AppColors.dark,
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
+    final isLocal = group['sync_status'] == 'local';
+    final plantedAt = (group['planted_at'] ?? '').toString();
+    return Card(
+      color: AppColors.cardSurface,
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: AppColors.sage,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: const Icon(
+                  Icons.groups_2_rounded,
+                  color: AppColors.dark,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      (group['group_name'] ?? 'Kelompok Tanam').toString(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.dark,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${group['species'] ?? 'Spesies belum diketahui'} • ${group['location_name'] ?? 'Lokasi belum diketahui'}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.mutedText,
+                        fontSize: 12,
+                      ),
+                    ),
+                    if (plantedAt.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Tanam: $plantedAt',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.mutedText,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 7,
+                      runSpacing: 6,
+                      children: [
+                        _GroupBadge(
+                          label: '$treeCount Pohon',
+                          background: AppColors.sage,
+                        ),
+                        _GroupBadge(
+                          label: isLocal ? 'Lokal' : 'Tersinkron',
+                          background: isLocal
+                              ? AppColors.sage
+                              : AppColors.primary,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.dark),
+            ],
           ),
         ),
       ),
@@ -265,16 +338,172 @@ class _FilterChipItem extends StatelessWidget {
   }
 }
 
-class _TreeCard extends StatelessWidget {
-  const _TreeCard({
+class _GroupBadge extends StatelessWidget {
+  const _GroupBadge({required this.label, required this.background});
+
+  final String label;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    decoration: BoxDecoration(
+      color: background,
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Text(
+      label,
+      style: const TextStyle(
+        color: AppColors.dark,
+        fontSize: 10,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
+}
+
+Future<void> confirmDeleteTree(
+  BuildContext context,
+  TreeModel tree,
+  TreesController controller,
+) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      backgroundColor: AppColors.bgMain,
+      title: const Text('Hapus pohon?'),
+      content: Text(
+        'Data ${tree.treeCode} akan dihapus. Tindakan ini tidak dapat dibatalkan.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.accent,
+            foregroundColor: AppColors.bgMain,
+          ),
+          child: const Text('Hapus'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed == true) {
+    await controller.deleteTree(tree);
+  }
+}
+
+Future<void> editTree(
+  BuildContext context,
+  TreeModel tree,
+  TreesController controller,
+) async {
+  final fields = <String, TextEditingController>{
+    'tree_code': TextEditingController(text: tree.treeCode),
+    'id_t_groups': TextEditingController(text: tree.groupId.toString()),
+    'latitude': TextEditingController(text: tree.latitude.toString()),
+    'longitude': TextEditingController(text: tree.longitude.toString()),
+    'planted_at': TextEditingController(text: tree.plantedAt),
+  };
+  try {
+    final payload = await showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.bgMain,
+        title: const Text('Ubah Data Pohon'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: fields.entries
+                .map(
+                  (entry) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: TextField(
+                      controller: entry.value,
+                      style: const TextStyle(color: AppColors.dark),
+                      decoration: InputDecoration(
+                        labelText: switch (entry.key) {
+                          'tree_code' => 'Kode pohon',
+                          'id_t_groups' => 'ID kelompok',
+                          'latitude' => 'Latitude',
+                          'longitude' => 'Longitude',
+                          _ => 'Waktu tanam',
+                        },
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final groupId = int.tryParse(fields['id_t_groups']!.text.trim());
+              final lat = double.tryParse(fields['latitude']!.text.trim());
+              final lng = double.tryParse(fields['longitude']!.text.trim());
+              if (groupId == null ||
+                  groupId <= 0 ||
+                  lat == null ||
+                  lng == null ||
+                  fields['tree_code']!.text.trim().isEmpty ||
+                  fields['planted_at']!.text.trim().isEmpty) {
+                Get.snackbar('Validasi', 'Periksa kembali semua data pohon.');
+                return;
+              }
+              Navigator.pop(dialogContext, {
+                'id_tree': int.tryParse(tree.id),
+                'id_t_groups': groupId,
+                'tree_code': fields['tree_code']!.text.trim(),
+                'latitude': lat,
+                'longitude': lng,
+                'planted_at': fields['planted_at']!.text.trim(),
+              });
+            },
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.accent,
+              foregroundColor: AppColors.bgMain,
+            ),
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+    if (payload != null) {
+      await controller.updateTree(payload);
+    }
+  } finally {
+    for (final field in fields.values) {
+      field.dispose();
+    }
+  }
+}
+
+class TreeCard extends StatelessWidget {
+  const TreeCard({
+    super.key,
     required this.tree,
     required this.onUpdateStatus,
     required this.onOpenDetail,
+    required this.onDelete,
+    required this.onEdit,
+    required this.onVerify,
   });
 
   final TreeModel tree;
   final VoidCallback onUpdateStatus;
   final VoidCallback onOpenDetail;
+  final VoidCallback onDelete;
+  final VoidCallback onEdit;
+  final ValueChanged<String> onVerify;
 
   Color _statusColor(String status) {
     switch (status) {
@@ -342,6 +571,8 @@ class _TreeCard extends StatelessWidget {
                     children: [
                       Text(
                         '${tree.treeCode} • ${tree.species}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: AppColors.dark,
                           fontWeight: FontWeight.w700,
@@ -351,6 +582,8 @@ class _TreeCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         tree.groupName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: AppColors.mutedText,
                           fontSize: 12,
@@ -359,6 +592,47 @@ class _TreeCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                const SizedBox(width: 6),
+                if (!isLocal)
+                  PopupMenuButton<String>(
+                    tooltip: 'Aksi pohon',
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
+                    icon: const Icon(
+                      Icons.more_vert_rounded,
+                      size: 20,
+                      color: AppColors.dark,
+                    ),
+                    onSelected: (action) {
+                      if (action == 'edit') onEdit();
+                      if (action == 'delete') onDelete();
+                      if (action == 'approve') onVerify('approved');
+                      if (action == 'reject') onVerify('rejected');
+                    },
+                    itemBuilder: (context) => [
+                      const PopupMenuItem(
+                        value: 'edit',
+                        child: Text('Ubah pohon'),
+                      ),
+                      if (tree.verificationStatus == 'pending') ...[
+                        const PopupMenuItem(
+                          value: 'approve',
+                          child: Text('Setujui'),
+                        ),
+                        const PopupMenuItem(
+                          value: 'reject',
+                          child: Text('Tolak'),
+                        ),
+                      ],
+                      const PopupMenuItem(
+                        value: 'delete',
+                        child: Text('Hapus pohon'),
+                      ),
+                    ],
+                  ),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
@@ -385,37 +659,43 @@ class _TreeCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: statusColor,
-                        shape: BoxShape.circle,
+                Expanded(
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: statusColor,
+                          shape: BoxShape.circle,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      _statusLabel(tree.currentStatus),
-                      style: const TextStyle(
-                        color: AppColors.dark,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                      const SizedBox(width: 6),
+                      Text(
+                        _statusLabel(tree.currentStatus),
+                        style: const TextStyle(
+                          color: AppColors.dark,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      '(${tree.latitude.toStringAsFixed(4)}, ${tree.longitude.toStringAsFixed(4)})',
-                      style: const TextStyle(
-                        color: AppColors.mutedText,
-                        fontSize: 11,
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          '(${tree.latitude.toStringAsFixed(4)}, ${tree.longitude.toStringAsFixed(4)})',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.mutedText,
+                            fontSize: 11,
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
+                const SizedBox(width: 8),
                 TextButton(
                   onPressed: onUpdateStatus,
                   style: TextButton.styleFrom(

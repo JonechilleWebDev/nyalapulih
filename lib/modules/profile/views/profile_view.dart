@@ -10,22 +10,15 @@ import 'change_password_view.dart';
 class ProfileView extends GetView<ProfileController> {
   const ProfileView({super.key});
 
-  // Foto profil dummy, belum terhubung dengan backend.
-  static const String _dummyProfileImage =
-      'https://i.pravatar.cc/300?img=12';
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.bgMain,
       body: SafeArea(
         child: Obx(() {
-          if (controller.isLoading.value &&
-              controller.user.value == null) {
+          if (controller.isLoading.value && controller.user.value == null) {
             return const Center(
-              child: CircularProgressIndicator(
-                color: AppColors.accent,
-              ),
+              child: CircularProgressIndicator(color: AppColors.accent),
             );
           }
 
@@ -89,9 +82,7 @@ class ProfileView extends GetView<ProfileController> {
                       icon: Icons.manage_accounts_outlined,
                       title: 'Edit informasi profil',
                       onTap: () {
-                        Get.to(
-                          () => const EditProfileView(),
-                        );
+                        Get.to(() => const EditProfileView());
                       },
                     ),
                     _menuItem(
@@ -115,9 +106,7 @@ class ProfileView extends GetView<ProfileController> {
                       icon: Icons.security_outlined,
                       title: 'Keamanan akun',
                       onTap: () {
-                        Get.to(
-                          () => const ChangePasswordView(),
-                        );
+                        Get.to(() => const ChangePasswordView());
                       },
                     ),
                     _menuItem(
@@ -204,17 +193,11 @@ class ProfileView extends GetView<ProfileController> {
                   children: [
                     IconButton(
                       onPressed: controller.loadProfile,
-                      icon: const Icon(
-                        Icons.history,
-                        color: AppColors.dark,
-                      ),
+                      icon: const Icon(Icons.history, color: AppColors.dark),
                     ),
                     IconButton(
                       onPressed: () {},
-                      icon: const Icon(
-                        Icons.more_vert,
-                        color: AppColors.dark,
-                      ),
+                      icon: const Icon(Icons.more_vert, color: AppColors.dark),
                     ),
                   ],
                 ),
@@ -234,10 +217,7 @@ class ProfileView extends GetView<ProfileController> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: AppColors.cardSurface,
-                  border: Border.all(
-                    color: AppColors.bgMain,
-                    width: 3,
-                  ),
+                  border: Border.all(color: AppColors.bgMain, width: 3),
                   boxShadow: [
                     BoxShadow(
                       color: AppColors.dark.withValues(alpha: 0.12),
@@ -252,10 +232,7 @@ class ProfileView extends GetView<ProfileController> {
                   if (user == null) {
                     return const CircleAvatar(
                       backgroundColor: AppColors.primary,
-                      child: Icon(
-                        Icons.person,
-                        color: AppColors.dark,
-                      ),
+                      child: Icon(Icons.person, color: AppColors.dark),
                     );
                   }
 
@@ -292,16 +269,11 @@ class ProfileView extends GetView<ProfileController> {
   Widget _buildMenuCard(List<Widget> children) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 13,
-        vertical: 8,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
       decoration: BoxDecoration(
         color: AppColors.cardSurface,
         borderRadius: BorderRadius.circular(13),
-        border: Border.all(
-          color: AppColors.border,
-        ),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
             color: AppColors.dark.withValues(alpha: 0.04),
@@ -329,11 +301,7 @@ class ProfileView extends GetView<ProfileController> {
         padding: const EdgeInsets.symmetric(vertical: 11),
         child: Row(
           children: [
-            Icon(
-              icon,
-              size: 21,
-              color: AppColors.dark,
-            ),
+            Icon(icon, size: 21, color: AppColors.dark),
 
             const SizedBox(width: 12),
 
@@ -415,9 +383,7 @@ class ProfileView extends GetView<ProfileController> {
             },
             child: const Text(
               'Keluar',
-              style: TextStyle(
-                color: AppColors.accentHover,
-              ),
+              style: TextStyle(color: AppColors.accentHover),
             ),
           ),
         ],
@@ -447,9 +413,7 @@ class ProfileHeaderClipper extends CustomClipper<Path> {
   }
 
   @override
-  bool shouldReclip(
-    covariant CustomClipper<Path> oldClipper,
-  ) {
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) {
     return false;
   }
 }

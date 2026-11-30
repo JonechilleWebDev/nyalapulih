@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:get/get.dart';
 import 'package:latlong2/latlong.dart';
@@ -77,7 +78,15 @@ class TreeDetailView extends GetView<TreeDetailController> {
               }
               return Column(
                 children: controller.logs
-                    .map((log) => _LogTimelineItem(log: log))
+                    .map(
+                      (log) => _LogTimelineItem(
+                        log: log,
+                        onDelete: () =>
+                            _confirmDeleteLog(context, log, controller),
+                        onEdit: () => _editLog(context, log, controller),
+                        onVerify: (status) => controller.verifyLog(log, status),
+                      ),
+                    )
                     .toList(),
               );
             }),
@@ -335,8 +344,16 @@ class _TreeMapCard extends StatelessWidget {
 }
 
 class _LogTimelineItem extends StatelessWidget {
-  const _LogTimelineItem({required this.log});
+  const _LogTimelineItem({
+    required this.log,
+    required this.onDelete,
+    required this.onEdit,
+    required this.onVerify,
+  });
   final TreeLogModel log;
+  final VoidCallback onDelete;
+  final VoidCallback onEdit;
+  final ValueChanged<String> onVerify;
 
   String get _statusLabel {
     switch (log.healthStatus) {
@@ -413,6 +430,37 @@ class _LogTimelineItem extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (log.syncStatus != 'local' &&
+                        int.tryParse(log.id) != null)
+                      PopupMenuButton<String>(
+                        tooltip: 'Aksi log',
+                        onSelected: (action) {
+                          if (action == 'edit') onEdit();
+                          if (action == 'approve') onVerify('approved');
+                          if (action == 'reject') onVerify('rejected');
+                          if (action == 'delete') onDelete();
+                        },
+                        itemBuilder: (context) => [
+                          const PopupMenuItem(
+                            value: 'edit',
+                            child: Text('Ubah log'),
+                          ),
+                          if (log.verificationStatus == 'pending') ...[
+                            const PopupMenuItem(
+                              value: 'approve',
+                              child: Text('Setujui'),
+                            ),
+                            const PopupMenuItem(
+                              value: 'reject',
+                              child: Text('Tolak'),
+                            ),
+                          ],
+                          const PopupMenuItem(
+                            value: 'delete',
+                            child: Text('Hapus log'),
+                          ),
+                        ],
+                      ),
                   ],
                 ),
                 const SizedBox(height: 6),
@@ -450,6 +498,141 @@ class _LogTimelineItem extends StatelessWidget {
   }
 }
 
+Future<void> _confirmDeleteLog(
+  BuildContext context,
+  TreeLogModel log,
+  TreeDetailController controller,
+) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      backgroundColor: AppColors.bgMain,
+      title: const Text('Hapus log pemantauan?'),
+      content: const Text('Log beserta file foto di server akan dihapus.'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Batal'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.accent,
+            foregroundColor: AppColors.bgMain,
+          ),
+          child: const Text('Hapus'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed == true) {
+    await controller.deleteLog(log);
+  }
+}
+
+Future<void> _editLog(
+  BuildContext context,
+  TreeLogModel log,
+  TreeDetailController controller,
+) async {
+  final fields = <String, TextEditingController>{
+    'health_status': TextEditingController(text: log.healthStatus),
+    'height_cm': TextEditingController(text: log.heightCm?.toString() ?? ''),
+    'notes': TextEditingController(text: log.notes),
+    'captured_lat': TextEditingController(text: log.latitude.toString()),
+    'captured_lng': TextEditingController(text: log.longitude.toString()),
+    'captured_at': TextEditingController(text: log.recordedAt),
+  };
+  try {
+    final payload = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.bgMain,
+        title: const Text('Ubah Log Pemantauan'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: fields.entries
+                .map(
+                  (entry) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: TextField(
+                      controller: entry.value,
+                      maxLines: entry.key == 'notes' ? 3 : 1,
+                      style: const TextStyle(color: AppColors.dark),
+                      decoration: InputDecoration(
+                        labelText: switch (entry.key) {
+                          'health_status' => 'Status kesehatan',
+                          'height_cm' => 'Tinggi (cm)',
+                          'notes' => 'Catatan',
+                          'captured_lat' => 'Latitude',
+                          'captured_lng' => 'Longitude',
+                          _ => 'Waktu (YYYY-MM-DD HH:mm:ss)',
+                        },
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () {
+              const validStatuses = {'sehat', 'butuh_perawatan', 'mati'};
+              final status = fields['health_status']!.text.trim();
+              final heightText = fields['height_cm']!.text.trim();
+              final height = heightText.isEmpty
+                  ? null
+                  : int.tryParse(heightText);
+              final latitude = double.tryParse(
+                fields['captured_lat']!.text.trim(),
+              );
+              final longitude = double.tryParse(
+                fields['captured_lng']!.text.trim(),
+              );
+              if (!validStatuses.contains(status) ||
+                  (heightText.isNotEmpty && (height == null || height < 0)) ||
+                  latitude == null ||
+                  longitude == null ||
+                  fields['captured_at']!.text.trim().isEmpty) {
+                Get.snackbar('Validasi', 'Periksa kembali data log.');
+                return;
+              }
+              Navigator.pop(dialogContext, {
+                'id_t_logs': int.tryParse(log.id),
+                'health_status': status,
+                'height_cm': height,
+                'notes': fields['notes']!.text.trim(),
+                'captured_lat': latitude,
+                'captured_lng': longitude,
+                'captured_at': fields['captured_at']!.text.trim(),
+              });
+            },
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.accent,
+              foregroundColor: AppColors.bgMain,
+            ),
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+    if (payload != null) {
+      await controller.updateLog(payload);
+    }
+  } finally {
+    for (final field in fields.values) {
+      field.dispose();
+    }
+  }
+}
+
 class _LogPhoto extends StatelessWidget {
   const _LogPhoto({required this.log});
 
@@ -458,19 +641,21 @@ class _LogPhoto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final imageSource = log.photoUrl.isNotEmpty ? log.photoUrl : log.photoPath;
-    final isLocal = log.photoUrl.isEmpty && log.photoPath.startsWith('/');
+    final isLocal = log.photoUrl.isEmpty && _isLocalPhotoPath(log.photoPath);
     final photoUri = Uri.tryParse(imageSource);
     final hasPhoto = imageSource.isNotEmpty;
     final image = !hasPhoto
         ? _photoUnavailable()
-        : isLocal
+        : isLocal && !kIsWeb
         ? Image.file(
             File(imageSource),
             fit: BoxFit.cover,
             errorBuilder: (context, error, stackTrace) => _photoUnavailable(),
           )
+        : isLocal
+        ? _photoUnavailable()
         : Image.network(
-            _resolvePhotoUrl(log.photoUrl, photoUri),
+            _resolvePhotoUrl(imageSource, photoUri),
             fit: BoxFit.cover,
             errorBuilder: (context, error, stackTrace) => _photoUnavailable(),
           );
@@ -484,12 +669,14 @@ class _LogPhoto extends StatelessWidget {
                 backgroundColor: AppColors.bgMain,
                 insetPadding: const EdgeInsets.all(16),
                 child: InteractiveViewer(
-                  child: isLocal
+                  child: isLocal && !kIsWeb
                       ? Image.file(
                           File(imageSource),
                           errorBuilder: (context, error, stackTrace) =>
                               _photoUnavailable(),
                         )
+                      : isLocal
+                      ? _photoUnavailable()
                       : Image.network(
                           _resolvePhotoUrl(imageSource, photoUri),
                           errorBuilder: (context, error, stackTrace) =>
@@ -507,8 +694,36 @@ class _LogPhoto extends StatelessWidget {
 
   String _resolvePhotoUrl(String path, Uri? uri) {
     if (uri?.hasScheme == true) return path;
-    final baseUri = Uri.parse('${ApiConfig.baseUrl}/');
-    return baseUri.resolve(path).toString();
+    final baseUri = Uri.parse(ApiConfig.baseUrl);
+    final segments = [...baseUri.pathSegments];
+    if (segments.isNotEmpty && segments.last.toLowerCase() == 'api') {
+      segments.removeLast();
+    }
+    final mediaPath = segments.isEmpty ? '/' : '/${segments.join('/')}/';
+    final mediaBaseUri = baseUri.replace(path: mediaPath);
+    return mediaBaseUri
+        .resolve(path.replaceFirst(RegExp(r'^/+'), ''))
+        .toString();
+  }
+
+  bool _isLocalPhotoPath(String path) {
+    final normalized = path.replaceAll('\\', '/');
+    if (normalized.startsWith('uploads/') ||
+        normalized.startsWith('/uploads/')) {
+      return false;
+    }
+    return RegExp(r'^[a-zA-Z]:/').hasMatch(normalized) ||
+        const [
+          '/data/',
+          '/storage/',
+          '/mnt/',
+          '/var/',
+          '/private/',
+          '/tmp/',
+          '/run/user/',
+          '/Users/',
+          '/home/',
+        ].any(normalized.startsWith);
   }
 
   Widget _photoUnavailable() {

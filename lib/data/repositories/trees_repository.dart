@@ -28,6 +28,7 @@ class TreesRepository {
   final GetStorage storage = GetStorage();
 
   static const String _treesCacheKey = 'cache_trees_list';
+  static const String _treeGroupsCacheKey = 'cache_tree_groups';
 
   TreesRepository({
     required this.remoteProvider,
@@ -44,6 +45,44 @@ class TreesRepository {
 
   Future<void> _saveCachedTrees(List<TreeModel> trees) async {
     await storage.write(_treesCacheKey, trees.map((e) => e.toJson()).toList());
+  }
+
+  List<Map<String, dynamic>> _getCachedTreeGroups() {
+    final raw = storage.read<List<dynamic>>(_treeGroupsCacheKey) ?? [];
+    return raw.map((item) => Map<String, dynamic>.from(item as Map)).toList();
+  }
+
+  Future<void> _saveCachedTreeGroups(List<Map<String, dynamic>> groups) async {
+    await storage.write(_treeGroupsCacheKey, groups);
+  }
+
+  List<Map<String, dynamic>> _getLocalPendingTreeGroups() {
+    return localProvider
+        .getPendingQueue()
+        .where(
+          (item) =>
+              item['type'] == 'create_tree_group' && item['payload'] is Map,
+        )
+        .map((item) {
+          final payload = Map<String, dynamic>.from(item['payload'] as Map);
+          final tempGroupId =
+              (payload['temp_group_id'] ?? payload['tempGroupId'] ?? '')
+                  .toString();
+          return {
+            'id_t_groups': tempGroupId,
+            'temp_group_id': tempGroupId,
+            'id_p_location': payload['id_p_location'],
+            'group_name': payload['group_name'] ?? 'Grup Lokal',
+            'species': payload['species'] ?? '-',
+            'center_lat': payload['center_lat'],
+            'center_lng': payload['center_lng'],
+            'planted_at': payload['planted_at'] ?? '',
+            'location_name': payload['location_name'] ?? '',
+            'sync_status': 'local',
+          };
+        })
+        .where((group) => (group['temp_group_id'] as String).isNotEmpty)
+        .toList();
   }
 
   List<TreeModel> _getLocalPendingTrees() {
@@ -64,7 +103,8 @@ class TreesRepository {
             'id_tree': payload['temp_tree_id'] ?? preview['id'] ?? '',
             'tree_code': payload['tree_code'] ?? preview['tree_code'] ?? '-',
             'id_p_location': payload['id_p_location'] ?? 1,
-            'id_t_groups': payload['id_t_groups'] ?? 1,
+            'id_t_groups': payload['id_t_groups'] ?? 0,
+            'temp_group_id': payload['temp_group_id'] ?? payload['tempGroupId'],
             'group_name':
                 preview['group_name'] ?? payload['group_name'] ?? 'Grup Lokal',
             'species': preview['species'] ?? payload['species'] ?? '-',
@@ -110,6 +150,77 @@ class TreesRepository {
       );
     }
   }
+
+  Future<List<Map<String, dynamic>>> loadPlantLocations() =>
+      remoteProvider.fetchPlantLocations();
+
+  Future<Map<String, dynamic>> createPlantLocation(
+    Map<String, dynamic> payload,
+  ) => remoteProvider.createPlantLocation(payload);
+
+  Future<Map<String, dynamic>> updatePlantLocation(
+    Map<String, dynamic> payload,
+  ) => remoteProvider.updatePlantLocation(payload);
+
+  Future<void> deletePlantLocation(int id) =>
+      remoteProvider.deletePlantLocation(id);
+
+  Future<List<Map<String, dynamic>>> loadTreeGroups() async {
+    final localGroups = _getLocalPendingTreeGroups();
+    try {
+      final remoteGroups = await remoteProvider.fetchTreeGroups();
+      await _saveCachedTreeGroups(remoteGroups);
+      return [...localGroups, ...remoteGroups];
+    } catch (_) {
+      return [...localGroups, ..._getCachedTreeGroups()];
+    }
+  }
+
+  Future<Map<String, dynamic>> createTreeGroup(Map<String, dynamic> payload) =>
+      remoteProvider.createTreeGroup(payload);
+
+  Future<Map<String, dynamic>> updateTreeGroup(Map<String, dynamic> payload) =>
+      remoteProvider.updateTreeGroup(payload);
+
+  Future<void> deleteTreeGroup(int id) => remoteProvider.deleteTreeGroup(id);
+
+  Future<Map<String, dynamic>> updateTree(Map<String, dynamic> payload) =>
+      remoteProvider.updateTree(payload);
+
+  Future<void> deleteTree(int id) => remoteProvider.deleteTree(id);
+
+  Future<void> verifyTree(Map<String, dynamic> payload) =>
+      remoteProvider.verifyTree(payload);
+
+  Future<void> updateTreeLog(Map<String, dynamic> payload) =>
+      remoteProvider.updateTreeLog(payload);
+
+  Future<void> deleteTreeLog(int id) => remoteProvider.deleteTreeLog(id);
+
+  Future<void> verifyTreeLog(Map<String, dynamic> payload) =>
+      remoteProvider.verifyTreeLog(payload);
+
+  Future<List<Map<String, dynamic>>> loadReports() =>
+      remoteProvider.fetchReports();
+
+  Future<Map<String, dynamic>> createReport({
+    required int locationId,
+    required String title,
+    required List<int> pdfBytes,
+    required String fileName,
+  }) => remoteProvider.createReport(
+    locationId: locationId,
+    title: title,
+    pdfBytes: pdfBytes,
+    fileName: fileName,
+  );
+
+  Future<Map<String, dynamic>> updateReport(Map<String, dynamic> payload) =>
+      remoteProvider.updateReport(payload);
+
+  Future<void> deleteReport(int id) => remoteProvider.deleteReport(id);
+
+  Future<List<int>> downloadReport(int id) => remoteProvider.downloadReport(id);
 
   Future<List<TreeLogModel>> loadTreeLogs(String treeId) async {
     final localLogs = localProvider
@@ -166,6 +277,7 @@ class TreesRepository {
   /// Mengembalikan true jika terkirim langsung ke server, false jika masuk antrean lokal.
   Future<bool> submitNewTree({
     int? existingGroupId,
+    String? existingTempGroupId,
     String? existingGroupName,
     int? locationId,
     String? newGroupName,
@@ -174,11 +286,27 @@ class TreesRepository {
     required FieldCaptureResult capture,
     String? initialNotes,
   }) async {
-    final bool createNewGroup = existingGroupId == null;
+    final bool createNewGroup =
+        existingGroupId == null && existingTempGroupId == null;
 
     try {
       int targetGroupId;
       String resolvedGroupName;
+
+      if (existingTempGroupId != null) {
+        await _queueNewTreeOffline(
+          existingGroupId: existingGroupId,
+          existingTempGroupId: existingTempGroupId,
+          existingGroupName: existingGroupName,
+          locationId: locationId,
+          newGroupName: newGroupName,
+          species: species,
+          treeCode: treeCode,
+          capture: capture,
+          initialNotes: initialNotes,
+        );
+        return false;
+      }
 
       // 1. Buat grup baru jika dipilih opsi buat grup otomatis
       if (createNewGroup) {
@@ -209,7 +337,11 @@ class TreesRepository {
         targetGroupId = int.parse(groupJson['data']['id_t_groups'].toString());
         resolvedGroupName = newGroupName ?? 'Grup Baru';
       } else {
-        targetGroupId = existingGroupId;
+        final groupId = existingGroupId;
+        if (groupId == null) {
+          throw StateError('ID kelompok wajib ada untuk pohon baru.');
+        }
+        targetGroupId = groupId;
         resolvedGroupName = existingGroupName ?? 'Grup Tanam';
       }
 
@@ -223,21 +355,27 @@ class TreesRepository {
       });
 
       // 3. Simpan foto bukti tanam awal ke /tree-logs/create.php (multipart)
-      await remoteProvider.createTreeLog({
-        'id_tree': createdTree.id,
-        'health_status': 'sehat',
-        'captured_lat': capture.latitude,
-        'captured_lng': capture.longitude,
-        'captured_at': capture.timestamp,
-        'notes': (initialNotes != null && initialNotes.trim().isNotEmpty)
-            ? initialNotes.trim()
-            : 'Foto penanaman awal ($resolvedGroupName)',
-      }, photoFilePath: capture.photoPath);
+      await remoteProvider.createTreeLog(
+        {
+          'id_tree': createdTree.id,
+          'health_status': 'sehat',
+          'captured_lat': capture.latitude,
+          'captured_lng': capture.longitude,
+          'captured_at': capture.timestamp,
+          'notes': (initialNotes != null && initialNotes.trim().isNotEmpty)
+              ? initialNotes.trim()
+              : 'Foto penanaman awal ($resolvedGroupName)',
+        },
+        photoFilePath: capture.photoPath,
+        photoBytes: capture.photoBytes,
+        photoFileName: capture.photoFileName,
+      );
 
       return true;
     } on SocketException {
       await _queueNewTreeOffline(
         existingGroupId: existingGroupId,
+        existingTempGroupId: existingTempGroupId,
         existingGroupName: existingGroupName,
         locationId: locationId,
         newGroupName: newGroupName,
@@ -250,6 +388,20 @@ class TreesRepository {
     } on TimeoutException {
       await _queueNewTreeOffline(
         existingGroupId: existingGroupId,
+        existingTempGroupId: existingTempGroupId,
+        existingGroupName: existingGroupName,
+        locationId: locationId,
+        newGroupName: newGroupName,
+        species: species,
+        treeCode: treeCode,
+        capture: capture,
+        initialNotes: initialNotes,
+      );
+      return false;
+    } on http.ClientException {
+      await _queueNewTreeOffline(
+        existingGroupId: existingGroupId,
+        existingTempGroupId: existingTempGroupId,
         existingGroupName: existingGroupName,
         locationId: locationId,
         newGroupName: newGroupName,
@@ -264,6 +416,7 @@ class TreesRepository {
 
   Future<void> _queueNewTreeOffline({
     int? existingGroupId,
+    String? existingTempGroupId,
     String? existingGroupName,
     int? locationId,
     String? newGroupName,
@@ -273,15 +426,19 @@ class TreesRepository {
     String? initialNotes,
   }) async {
     final nowMillis = DateTime.now().millisecondsSinceEpoch;
-    final tempGroupId = existingGroupId == null ? 'tmp_grp_$nowMillis' : null;
+    final createdTempGroupId =
+        existingGroupId == null && existingTempGroupId == null
+        ? 'tmp_grp_$nowMillis'
+        : null;
+    final treeTempGroupId = existingTempGroupId ?? createdTempGroupId;
     final tempTreeId = 'tmp_tree_$nowMillis';
     final groupLabel = newGroupName ?? existingGroupName ?? 'Grup Lokal';
 
-    if (tempGroupId != null) {
+    if (createdTempGroupId != null) {
       await localProvider.enqueueSyncItem({
         'type': 'create_tree_group',
         'payload': {
-          'temp_group_id': tempGroupId,
+          'temp_group_id': createdTempGroupId,
           'id_p_location': locationId,
           'group_name': newGroupName,
           'species': species,
@@ -295,7 +452,7 @@ class TreesRepository {
     await localProvider.enqueueSyncItem({
       'type': 'create_tree',
       'payload': {
-        if (tempGroupId != null) 'temp_group_id': tempGroupId,
+        if (treeTempGroupId != null) 'temp_group_id': treeTempGroupId,
         if (existingGroupId != null) 'id_t_groups': existingGroupId,
         'temp_tree_id': tempTreeId,
         'tree_code': treeCode,
@@ -323,7 +480,7 @@ class TreesRepository {
         'captured_lat': capture.latitude,
         'captured_lng': capture.longitude,
         'captured_at': capture.timestamp,
-        'photo_path': capture.photoPath,
+        'photo_base64': base64Encode(capture.photoBytes),
         'notes': (initialNotes != null && initialNotes.trim().isNotEmpty)
             ? initialNotes.trim()
             : 'Foto penanaman awal ($groupLabel)',
@@ -344,15 +501,20 @@ class TreesRepository {
     required FieldCaptureResult capture,
   }) async {
     try {
-      await remoteProvider.createTreeLog({
-        'id_tree': treeId,
-        'health_status': healthStatus,
-        if (heightCm != null) 'height_cm': heightCm,
-        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
-        'captured_lat': capture.latitude,
-        'captured_lng': capture.longitude,
-        'captured_at': capture.timestamp,
-      }, photoFilePath: capture.photoPath);
+      await remoteProvider.createTreeLog(
+        {
+          'id_tree': treeId,
+          'health_status': healthStatus,
+          if (heightCm != null) 'height_cm': heightCm,
+          if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+          'captured_lat': capture.latitude,
+          'captured_lng': capture.longitude,
+          'captured_at': capture.timestamp,
+        },
+        photoFilePath: capture.photoPath,
+        photoBytes: capture.photoBytes,
+        photoFileName: capture.photoFileName,
+      );
       return true;
     } on SocketException {
       await _queueTreeLogOffline(
@@ -367,6 +529,18 @@ class TreesRepository {
       );
       return false;
     } on TimeoutException {
+      await _queueTreeLogOffline(
+        treeId: treeId,
+        treeCode: treeCode,
+        species: species,
+        groupName: groupName,
+        healthStatus: healthStatus,
+        heightCm: heightCm,
+        notes: notes,
+        capture: capture,
+      );
+      return false;
+    } on http.ClientException {
       await _queueTreeLogOffline(
         treeId: treeId,
         treeCode: treeCode,
@@ -403,7 +577,7 @@ class TreesRepository {
         'captured_lat': capture.latitude,
         'captured_lng': capture.longitude,
         'captured_at': capture.timestamp,
-        'photo_path': capture.photoPath,
+        'photo_base64': base64Encode(capture.photoBytes),
       },
       'preview': {
         'id': localLogId,

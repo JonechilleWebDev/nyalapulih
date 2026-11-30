@@ -1,4 +1,6 @@
 // lib/data/providers/home_local_provider.dart
+import 'dart:convert';
+
 import 'package:get_storage/get_storage.dart';
 
 import '../models/home_summary_model.dart';
@@ -35,8 +37,44 @@ class HomeLocalProvider {
   // Tambah item ke antrean offline (akan dipanggil saat tanam pohon / catat log offline)
   Future<void> enqueueSyncItem(Map<String, dynamic> item) async {
     final current = getPendingQueue();
-    current.add(item);
+    current.add({
+      ...item,
+      'queue_id':
+          'sync_${DateTime.now().microsecondsSinceEpoch}_${current.length}',
+    });
     await storage.write(pendingSyncKey, current);
+  }
+
+  Future<void> removePendingQueueItems(
+    List<Map<String, dynamic>> completedItems,
+  ) async {
+    final completedIds = completedItems
+        .map((item) => item['queue_id']?.toString())
+        .whereType<String>()
+        .toSet();
+    final legacyItems = <String, int>{};
+    for (final item in completedItems.where(
+      (item) => item['queue_id'] == null,
+    )) {
+      final key = jsonEncode(item);
+      legacyItems[key] = (legacyItems[key] ?? 0) + 1;
+    }
+
+    final remaining = <Map<String, dynamic>>[];
+    for (final item in getPendingQueue()) {
+      final queueId = item['queue_id']?.toString();
+      if (queueId != null && completedIds.remove(queueId)) continue;
+
+      final legacyKey = jsonEncode(item);
+      final legacyCount = legacyItems[legacyKey] ?? 0;
+      if (queueId == null && legacyCount > 0) {
+        legacyItems[legacyKey] = legacyCount - 1;
+        continue;
+      }
+      remaining.add(item);
+    }
+
+    await storage.write(pendingSyncKey, remaining);
   }
 
   // Bersihkan antrean setelah sinkronisasi sukses

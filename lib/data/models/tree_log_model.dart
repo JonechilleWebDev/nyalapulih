@@ -27,7 +27,8 @@ class TreeLogModel {
 
   factory TreeLogModel.fromJson(Map<String, dynamic> json) {
     return TreeLogModel(
-      id: (json['id_tree_log'] ?? json['id'] ?? '').toString(),
+      id: (json['id_t_logs'] ?? json['id_tree_log'] ?? json['id'] ?? '')
+          .toString(),
       healthStatus: (json['health_status'] ?? json['current_status'] ?? 'sehat')
           .toString(),
       heightCm: int.tryParse((json['height_cm'] ?? '').toString()),

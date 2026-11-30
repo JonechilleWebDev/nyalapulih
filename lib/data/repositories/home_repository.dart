@@ -3,6 +3,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import '../models/home_summary_model.dart';
 import '../models/recent_activity_model.dart';
 import '../models/user_model.dart';
@@ -113,15 +115,28 @@ class HomeRepository {
 
       for (final item in queue) {
         final copyItem = Map<String, dynamic>.from(item);
+        copyItem.remove('queue_id');
         final rawPayload = copyItem['payload'];
         final payload = rawPayload is Map
             ? Map<String, dynamic>.from(rawPayload)
             : Map<String, dynamic>.from(copyItem);
 
         final localPhotoPath = payload['photo_path']?.toString() ?? '';
-        if (localPhotoPath.isNotEmpty && File(localPhotoPath).existsSync()) {
-          final bytes = await File(localPhotoPath).readAsBytes();
-          payload['photo_base64'] = base64Encode(bytes);
+        if (localPhotoPath.isNotEmpty && payload['photo_base64'] == null) {
+          if (kIsWeb) {
+            throw StateError(
+              'Foto antrean lama tidak dapat dibaca di browser. '
+              'Ambil ulang foto untuk menyimpan ulang data.',
+            );
+          }
+          final photoFile = File(localPhotoPath);
+          if (!await photoFile.exists()) {
+            throw FileSystemException(
+              'Foto antrean tidak ditemukan',
+              localPhotoPath,
+            );
+          }
+          payload['photo_base64'] = base64Encode(await photoFile.readAsBytes());
           payload.remove('photo_path');
         }
 
@@ -130,7 +145,7 @@ class HomeRepository {
       }
 
       await remoteProvider.syncPendingBatch(preparedBatch);
-      await localProvider.clearPendingQueue();
+      await localProvider.removePendingQueueItems(queue);
     }
     return loadDashboard();
   }

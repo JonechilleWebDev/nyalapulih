@@ -1,18 +1,23 @@
 // lib/app/core/services/field_capture_service.dart
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 class FieldCaptureResult {
   final String photoPath;
+  final Uint8List photoBytes;
+  final String photoFileName;
   final double latitude;
   final double longitude;
   final String timestamp; // Format: YYYY-MM-DD HH:mm:ss
 
   const FieldCaptureResult({
     required this.photoPath,
+    required this.photoBytes,
+    required this.photoFileName,
     required this.latitude,
     required this.longitude,
     required this.timestamp,
@@ -42,8 +47,12 @@ class FieldCaptureService {
       return null;
     }
 
+    final photoBytes = await picked.readAsBytes();
+
     // 3. Simpan foto ke direktori permanen lokal agar aman untuk offline queue
-    final savedPath = await _persistPhotoLocally(picked);
+    final savedPath = kIsWeb
+        ? ''
+        : await _persistPhotoLocally(picked, photoBytes);
 
     // 4. Ambil koordinat terkini & timestamp saat pengambilan
     final Position position = await Geolocator.getCurrentPosition(
@@ -58,6 +67,8 @@ class FieldCaptureService {
 
     return FieldCaptureResult(
       photoPath: savedPath,
+      photoBytes: photoBytes,
+      photoFileName: picked.name,
       latitude: double.parse(position.latitude.toStringAsFixed(8)),
       longitude: double.parse(position.longitude.toStringAsFixed(8)),
       timestamp: formattedTime,
@@ -91,7 +102,10 @@ class FieldCaptureService {
     }
   }
 
-  Future<String> _persistPhotoLocally(XFile picked) async {
+  Future<String> _persistPhotoLocally(
+    XFile picked,
+    Uint8List photoBytes,
+  ) async {
     final appDir = await getApplicationDocumentsDirectory();
     final sep = Platform.pathSeparator;
     final photoDir = Directory('${appDir.path}${sep}offline_photos');
@@ -105,7 +119,7 @@ class FieldCaptureService {
     final fileName = 'capture_${DateTime.now().millisecondsSinceEpoch}$ext';
     final targetPath = '${photoDir.path}$sep$fileName';
 
-    final savedFile = await File(picked.path).copy(targetPath);
+    final savedFile = await File(targetPath).writeAsBytes(photoBytes);
     return savedFile.path;
   }
 

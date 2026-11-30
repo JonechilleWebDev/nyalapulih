@@ -17,11 +17,17 @@ import '../../modules/trees/views/tree_log_form_view.dart';
 import '../../modules/trees/views/trees_view.dart';
 import '../../modules/trees/views/tree_detail_view.dart';
 import '../../modules/trees/controllers/tree_detail_controller.dart';
+import '../../modules/trees/controllers/tree_groups_controller.dart';
+import '../../modules/trees/views/tree_groups_view.dart';
+import '../../modules/trees/views/group_trees_view.dart';
+import '../../modules/trees/controllers/records_controller.dart';
+import '../../modules/trees/views/records_view.dart';
 import '../../data/providers/home_local_provider.dart';
 import '../../data/providers/trees_provider.dart';
 import '../../data/repositories/trees_repository.dart';
 import 'app_routes.dart';
 
+//fix
 class AppPages {
   static final routes = [
     GetPage(name: AppRoutes.splash, page: () => const SplashView()),
@@ -104,6 +110,53 @@ class AppPages {
         }
         Get.lazyPut<TreeDetailController>(
           () => TreeDetailController(repository: Get.find<TreesRepository>()),
+        );
+      }),
+    ),
+    GetPage(
+      name: AppRoutes.treeGroups,
+      page: () => const TreeGroupsView(),
+      binding: BindingsBuilder(() {
+        if (!Get.isRegistered<HomeLocalProvider>()) {
+          Get.lazyPut<HomeLocalProvider>(() => HomeLocalProvider());
+        }
+        if (!Get.isRegistered<TreesProvider>()) {
+          Get.lazyPut<TreesProvider>(() => TreesProvider());
+        }
+        if (!Get.isRegistered<TreesRepository>()) {
+          Get.lazyPut<TreesRepository>(
+            () => TreesRepository(
+              remoteProvider: Get.find<TreesProvider>(),
+              localProvider: Get.find<HomeLocalProvider>(),
+            ),
+          );
+        }
+        Get.lazyPut<TreeGroupsController>(
+          () => TreeGroupsController(repository: Get.find<TreesRepository>()),
+        );
+      }),
+    ),
+    GetPage(name: AppRoutes.groupTrees, page: () => const GroupTreesView()),
+    GetPage(
+      name: AppRoutes.records,
+      page: () => const RecordsView(),
+      binding: BindingsBuilder(() {
+        if (!Get.isRegistered<HomeLocalProvider>()) {
+          Get.lazyPut<HomeLocalProvider>(() => HomeLocalProvider());
+        }
+        if (!Get.isRegistered<TreesProvider>()) {
+          Get.lazyPut<TreesProvider>(() => TreesProvider());
+        }
+        if (!Get.isRegistered<TreesRepository>()) {
+          Get.lazyPut<TreesRepository>(
+            () => TreesRepository(
+              remoteProvider: Get.find<TreesProvider>(),
+              localProvider: Get.find<HomeLocalProvider>(),
+            ),
+          );
+        }
+        Get.lazyPut<RecordsController>(
+          () => RecordsController(repository: Get.find<TreesRepository>()),
         );
       }),
     ),
