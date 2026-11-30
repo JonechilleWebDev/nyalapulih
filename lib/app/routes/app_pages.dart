@@ -3,12 +3,22 @@ import 'package:get/get.dart';
 import '../../modules/auth/bindings/auth_binding.dart';
 import '../../modules/onboarding/views/splash_view.dart';
 import '../../modules/onboarding/views/get_started_view.dart';
+import '../../modules/activity/views/activity_view.dart';
 import '../../modules/auth/views/login_view.dart';
 import '../../modules/auth/views/register_view.dart';
 import '../../modules/home/bindings/home_binding.dart';
 import '../../modules/home/views/home_view.dart';
 import '../../modules/profile/bindings/profile_binding.dart';
 import '../../modules/profile/views/profile_view.dart';
+import '../../modules/trees/bindings/trees_binding.dart';
+import '../../modules/trees/controllers/plant_tree_controller.dart';
+import '../../modules/trees/controllers/tree_log_controller.dart';
+import '../../modules/trees/views/plant_tree_form_view.dart';
+import '../../modules/trees/views/tree_log_form_view.dart';
+import '../../modules/trees/views/trees_view.dart';
+import '../../data/providers/home_local_provider.dart';
+import '../../data/providers/trees_provider.dart';
+import '../../data/repositories/trees_repository.dart';
 import 'app_routes.dart';
 
 class AppPages {
@@ -34,6 +44,58 @@ class AppPages {
       page: () => const HomeView(),
       binding: HomeBinding(),
     ),
+    GetPage(
+      name: AppRoutes.trees,
+      page: () => const TreesView(),
+      binding: TreesBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.plantTree,
+      page: () => const PlantTreeFormView(),
+      binding: BindingsBuilder(() {
+        if (!Get.isRegistered<HomeLocalProvider>()) {
+          Get.lazyPut<HomeLocalProvider>(() => HomeLocalProvider());
+        }
+        if (!Get.isRegistered<TreesProvider>()) {
+          Get.lazyPut<TreesProvider>(() => TreesProvider());
+        }
+        if (!Get.isRegistered<TreesRepository>()) {
+          Get.lazyPut<TreesRepository>(
+            () => TreesRepository(
+              remoteProvider: Get.find<TreesProvider>(),
+              localProvider: Get.find<HomeLocalProvider>(),
+            ),
+          );
+        }
+        Get.lazyPut<PlantTreeController>(
+          () => PlantTreeController(repository: Get.find<TreesRepository>()),
+        );
+      }),
+    ),
+    GetPage(
+      name: AppRoutes.treeLog,
+      page: () => const TreeLogFormView(),
+      binding: BindingsBuilder(() {
+        if (!Get.isRegistered<HomeLocalProvider>()) {
+          Get.lazyPut<HomeLocalProvider>(() => HomeLocalProvider());
+        }
+        if (!Get.isRegistered<TreesProvider>()) {
+          Get.lazyPut<TreesProvider>(() => TreesProvider());
+        }
+        if (!Get.isRegistered<TreesRepository>()) {
+          Get.lazyPut<TreesRepository>(
+            () => TreesRepository(
+              remoteProvider: Get.find<TreesProvider>(),
+              localProvider: Get.find<HomeLocalProvider>(),
+            ),
+          );
+        }
+        Get.lazyPut<TreeLogController>(
+          () => TreeLogController(repository: Get.find<TreesRepository>()),
+        );
+      }),
+    ),
+    GetPage(name: AppRoutes.activity, page: () => const ActivityView()),
     GetPage(
       name: AppRoutes.profile,
       page: () => const ProfileView(),

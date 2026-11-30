@@ -12,11 +12,17 @@ Future<void> main() async {
 
   await GetStorage.init();
 
-  runApp(const NyalaPulihApp());
+  // Cek apakah sudah ada token tersimpan
+  final storage = GetStorage();
+  final hasToken = storage.read('auth_token') != null;
+
+  runApp(NyalaPulihApp(isLoggedIn: hasToken));
 }
 
 class NyalaPulihApp extends StatelessWidget {
-  const NyalaPulihApp({super.key});
+  final bool isLoggedIn;
+
+  const NyalaPulihApp({super.key, required this.isLoggedIn});
 
   @override
   Widget build(BuildContext context) {
