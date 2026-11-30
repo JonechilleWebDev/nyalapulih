@@ -1,5 +1,6 @@
 <?php
 
+require_once __DIR__ . "/../cors.php";
 require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../../middleware/auth_middleware.php";
 
@@ -60,7 +61,8 @@ try {
 
     $downloadName = "laporan-" . (int) $id . ".pdf";
 
-    header("Content-Type: application/pdf");
+    header_remove("Content-Type");
+    header("Content-Type: application/pdf", true);
     header("Content-Length: " . filesize($filePath));
     header('Content-Disposition: attachment; filename="' . $downloadName . '"');
     header("X-Content-Type-Options: nosniff");

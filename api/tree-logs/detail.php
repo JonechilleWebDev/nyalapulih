@@ -1,9 +1,8 @@
 <?php
 
+require_once __DIR__ . "/../cors.php";
 require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../../middleware/auth_middleware.php";
-
-header("Content-Type: application/json");
 
 if ($_SERVER["REQUEST_METHOD"] !== "GET") {
     http_response_code(405);

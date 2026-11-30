@@ -1,10 +1,9 @@
 <?php
 
+require_once __DIR__ . "/../cors.php";
 require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../../middleware/auth_middleware.php";
 require_once __DIR__ . "/../../middleware/admin_middleware.php";
-
-header("Content-Type: application/json");
 
 if ($_SERVER["REQUEST_METHOD"] !== "PUT") {
     http_response_code(405);

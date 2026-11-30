@@ -1,9 +1,8 @@
 <?php
 
+require_once __DIR__ . "/../cors.php";
 require_once __DIR__ . "/../../config/database.php";
 require_once __DIR__ . "/../../middleware/auth_middleware.php";
-
-header("Content-Type: application/json");
 
 if ($_SERVER["REQUEST_METHOD"] !== "GET") {
     http_response_code(405);
@@ -17,7 +16,21 @@ try {
 
     authenticateUser($db);
 
-    $stmt = $db->query("
+    $whereClause = "";
+    $params = [];
+
+    $idTree = $_GET["id_tree"] ?? "";
+    if ($idTree !== "") {
+        if (!ctype_digit((string) $idTree) || (int) $idTree <= 0) {
+            http_response_code(400);
+            echo json_encode(["success" => false, "message" => "Filter id_tree tidak valid"]);
+            exit;
+        }
+        $whereClause = "WHERE tl.id_tree = :id_tree";
+        $params["id_tree"] = (int) $idTree;
+    }
+
+    $stmt = $db->prepare("
         SELECT
             tl.*,
             t.tree_code,
@@ -33,8 +46,11 @@ try {
             ON tl.updated_by = updater.id_user
         LEFT JOIN users verifier
             ON tl.verified_by = verifier.id_user
+        $whereClause
         ORDER BY tl.captured_at DESC
     ");
+
+    $stmt->execute($params);
 
     echo json_encode([
         "success" => true,

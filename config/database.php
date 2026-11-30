@@ -1,7 +1,7 @@
 <?php
 
 class Database {
-    private $host = "127.0.0.1";
+    private $host = "127.0.0.1:3308";
     private $dbname = "nyalapulih_db";
     private $username = "root";
     private $password = "";
